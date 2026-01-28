@@ -1,0 +1,82 @@
+<h1 id="tab-sessionizer">Tab Sessionizer</h1>
+<h2 id="bottom-line">Bottom line</h2>
+<ul>
+<li>Google Chrome extensions to create and manage browsers sessions</li>
+<li>The Sessions in the extension shall be in sync with the Google
+Account</li>
+</ul>
+<h2 id="commands-from-the-browser">Commands from the browser</h2>
+<p>Refer to the <code>manifest.json</code> file <code>"commands"</code>
+section - <code>toggle-ui</code>: <code>Alt+W</code> to open/close the
+UI in <code>google-chrome</code> - <code>add-all-to-new-session</code>:
+<code>Alt+N</code> Add all tab to new session, it should ask me for a
+session name before saving it - <code>add-all-to-session</code>:
+<code>Alt+A</code> Add all tab to current session -
+<code>add-tab-to-new-session</code>: <code>Alt+T</code> Add current tab
+to current session - <code>add-tab-to-session</code>: <code>Alt+Y</code>
+Add current tab to a saved session, It should ask me which session I
+want it to attach it to, by toggling the UI where all my sessions are
+open (see next setion of the document)</p>
+<h2 id="ui">UI</h2>
+<ul>
+<li>For the UI styling and functionalities refer to the files in the
+<code>example/</code> directory</li>
+<li>When the UI gets toggled it should display all the saved session
+names sorted by the most recently open one, if no session is available
+it should display a message that indicates this</li>
+<li>The UI defaults is <code>normal</code> mode. When it first gets
+opened, if I switch to <code>insert</code> mode I should be able to
+search session by name</li>
+<li>When a session is under selection it should be displayed which tabs
+are saved in the session</li>
+</ul>
+<h2 id="command-while-the-ui-is-open">Command while the UI is open</h2>
+<p><strong>NOTE</strong>: The commands are case sensitive, and should be
+properly handled accordiliny. There is a difference between
+<code>O</code> (uppercase <code>o</code>) and <code>o</code> (lowercase
+<code>o</code>)</p>
+<ul>
+<li><p><code>Esc</code> to exit <code>insert</code> mode and switch to
+<code>normal</code> mode (default should be <code>normal</code> mode
+when the UI is first toggled)</p></li>
+<li><p><code>i</code> to enter <code>insert</code> mode from
+<code>normal</code> mode</p></li>
+<li><p><code>?</code> in <code>normal</code> mode to display shortocuts
+commands</p></li>
+<li><p><code>Enter</code> in <code>normal</code> should open the session
+under selction in the currently open browser window</p></li>
+<li><p><code>O</code> in <code>normal</code> should open the session
+under selction in a new browser window</p></li>
+<li><p><code>j</code> in <code>normal</code> move down among
+sessions</p></li>
+<li><p><code>k</code> in <code>normal</code> move up among
+sessions</p></li>
+<li><p><code>D</code> in <code>normal</code> delete the session under
+selction, it should ask for confirmation before deleting it</p></li>
+<li><p><code>r</code> in <code>normal</code> rename session currently
+under selection</p></li>
+<li><p><code>s</code> in <code>normal</code> sort sessions: default
+sorting is by the most recently used one, if <code>s</code> is pressed
+the sorting should switch from most recent to alphabetical and vice
+versa</p></li>
+<li><p><code>l</code> in <code>normal</code> put the session into focus:
+show which tab are saved in the session</p></li>
+<li><p><code>h</code> in <code>normal</code> put the session out of
+focus: returns to the main UI tab where all saved sessions are displayed
+(should work if and only if a session is into focus)</p></li>
+<li><p><code>o</code> in <code>normal</code> should open the tab under
+selection in the current browser window, without adding it to a session
+if a session is currently open</p></li>
+<li><p><code>dd</code> in <code>normal</code> delete the tab under
+selction from the sesssion, it should ask for confirmation before
+deleting it</p></li>
+<li><p><code>ff</code> in <code>normal</code> I want to search all
+through all the tabs saved in all the sessions. The session name the tab
+belongs to should be displayed while searching</p></li>
+</ul>
+<h2 id="note">Note</h2>
+<p>Some of the keybindings might conflict with some of other extensions
+asuch as <a
+href="https://chromewebstore.google.com/detail/vimium/dbepggeogbaibhgnhhndojpepiihcmeb">vimium</a>
+- In <code>chrome</code> the <code>vimium</code> is handled specifically
+as it is another extension that I use</p>

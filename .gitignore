@@ -1,3 +1,4 @@
 example/
 *.txt
 *.zip
+*_bkp

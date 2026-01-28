@@ -4,6 +4,7 @@
 
 
 Google Chrome and Mozilla Firefox extensions to create and manage browsers sessions
+Sessions is in Sync with the Googl Acccount
 
 
 - `Alt+W` to open/close the UI in `google-chrome` and `firerfox`
