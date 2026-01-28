@@ -10,9 +10,9 @@
     let filtered = [];
     let selected = 0;
     let mode = "normal";
-    let view = "sessions"; // "sessions" | "tabs" | "search"
+    let view = "sessions";
     let focusedSession = null;
-    let sortBy = "recent"; // "recent" | "alpha"
+    let sortBy = "recent";
     let previousActiveElement = null;
     let hiddenInput = null;
     let helpVisible = false;
@@ -22,7 +22,7 @@
 
     let currentWindowId = null;
     let activeSession = null;
-    let selectSessionFor = null; // "addCurrentTab" | "addAllTabs" | null
+    let selectSessionFor = null;
 
     // UI elements
     let input, list, modeIndicator, viewIndicator, toast, helpModal, confirmModal;
@@ -275,17 +275,19 @@
                     </div>
                     <div class="help-section">
                         <div class="help-section-title">Sessions</div>
-                        <div class="help-item"><kbd>Enter</kbd> <span>Open session (new window if session active)</span></div>
+                        <div class="help-item"><kbd>Enter</kbd> <span>Open session</span></div>
                         <div class="help-item"><kbd>O</kbd> <span>Open in new window</span></div>
                         <div class="help-item"><kbd>l</kbd> <span>View session tabs</span></div>
                         <div class="help-item"><kbd>h</kbd> <span>Back to sessions</span></div>
                         <div class="help-item"><kbd>D</kbd> <span>Delete session</span></div>
+                        <div class="help-item"><kbd>d</kbd> <span>Deactivate & close tabs</span></div>
                         <div class="help-item"><kbd>r</kbd> <span>Rename session</span></div>
                         <div class="help-item"><kbd>s</kbd> <span>Toggle sort</span></div>
                     </div>
                     <div class="help-section">
                         <div class="help-section-title">Tabs</div>
                         <div class="help-item"><kbd>o</kbd> <span>Open tab</span></div>
+                        <div class="help-item"><kbd>O</kbd> <span>Open in new window</span></div>
                         <div class="help-item"><kbd>dd</kbd> <span>Remove tab from session</span></div>
                         <div class="help-item"><kbd>ff</kbd> <span>Search all tabs</span></div>
                     </div>
@@ -387,7 +389,6 @@
             li.className = i === selected ? "active" : "";
 
             if (view === "sessions") {
-                // Session item
                 const info = document.createElement("div");
                 info.className = "session-info";
 
@@ -410,7 +411,6 @@
                 info.appendChild(meta);
                 li.appendChild(info);
 
-                // Preview tabs
                 if (item.tabs.length > 0) {
                     const preview = document.createElement("div");
                     preview.className = "tab-preview";
@@ -431,7 +431,6 @@
                     li.appendChild(preview);
                 }
             } else {
-                // Tab item
                 const img = document.createElement("img");
                 img.src = item.favIconUrl || "";
                 img.alt = "";
@@ -458,7 +457,6 @@
                 li.appendChild(img);
                 li.appendChild(info);
 
-                // Show session name in search view
                 if (view === "search" && item.sessionName) {
                     const sessionTag = document.createElement("span");
                     sessionTag.className = "session-tag";
@@ -476,7 +474,6 @@
             list.appendChild(li);
         });
 
-        // Scroll active item into view
         const activeItem = list.querySelector("li.active");
         if (activeItem) {
             activeItem.scrollIntoView({ block: "nearest" });
@@ -608,6 +605,8 @@
             }
             return "executed";
         }
+        // Only 'd' alone should NOT be pending - we want it to execute immediately in sessions view
+        // But we still need 'dd' for deleting tabs, so 'd' is pending
         if (buf === "d") return "pending";
 
         if (buf === "ff") {
@@ -673,6 +672,12 @@
             case "o":
                 if (view === "tabs" || view === "search") {
                     openTabInCurrentWindow();
+                }
+                break;
+            case "d":
+                // Lowercase 'd' - deactivate session and close tabs
+                if (view === "sessions") {
+                    deactivateSessionAndCloseTabs();
                 }
                 break;
         }
@@ -742,13 +747,10 @@
         }
 
         if (view === "sessions") {
-            // Check if current window has an active session
             if (activeSession) {
-                // Window already has an active session, open in new window instead
                 showToast(`Window has active session "${activeSession.name}", opening in new window`, "info");
                 await openSessionInNewWindow();
             } else {
-                // No active session in this window, open normally
                 await openSessionInCurrentWindow();
             }
         } else if (view === "tabs") {
@@ -839,7 +841,33 @@
             type: "OPEN_TAB_NEW_WINDOW",
             url: tab.url
         });
+        // Only destroy UI, don't open in current window
         destroy();
+    }
+
+    // ============ DEACTIVATE SESSION ============
+    async function deactivateSessionAndCloseTabs() {
+        if (!activeSession) {
+            showToast("No active session to deactivate", "error");
+            return;
+        }
+
+        showConfirm(`Deactivate "${activeSession.name}" and close all session tabs?`, async () => {
+            const result = await sendMessage({
+                type: "DEACTIVATE_SESSION_AND_CLOSE_TABS",
+                windowId: currentWindowId
+            });
+
+            if (result.success) {
+                showToast(`Deactivated "${result.sessionName}" and closed ${result.closedCount} tab(s)`, "success");
+                activeSession = null;
+                updateActiveSessionBadge();
+                await loadData();
+                updateList();
+            } else {
+                showToast(result.error || "Failed to deactivate session", "error");
+            }
+        });
     }
 
     function enterTabsView() {
