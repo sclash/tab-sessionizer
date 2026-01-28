@@ -33,19 +33,12 @@
     let promptCallback = null;
 
     // ============ REGISTER KEYBOARD HANDLER IMMEDIATELY ============
-    // This runs at document_start, BEFORE Vimium loads
     window.addEventListener("keydown", globalKeyHandler, true);
 
     function globalKeyHandler(e) {
-        // Only intercept when our UI is visible
         if (!visible) return;
-
-        // Ignore pure modifier keys
         if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-
-        // CRITICAL: Stop the event before Vimium sees it
         e.stopImmediatePropagation();
-        
         handleKeydown(e);
     }
 
@@ -282,7 +275,7 @@
                     </div>
                     <div class="help-section">
                         <div class="help-section-title">Sessions</div>
-                        <div class="help-item"><kbd>Enter</kbd> <span>Open in current window</span></div>
+                        <div class="help-item"><kbd>Enter</kbd> <span>Open session (new window if session active)</span></div>
                         <div class="help-item"><kbd>O</kbd> <span>Open in new window</span></div>
                         <div class="help-item"><kbd>l</kbd> <span>View session tabs</span></div>
                         <div class="help-item"><kbd>h</kbd> <span>Back to sessions</span></div>
@@ -525,7 +518,6 @@
                 e.preventDefault();
                 executePrompt();
             }
-            // Allow typing in prompt input
             return;
         }
 
@@ -554,7 +546,6 @@
                 move(-1);
                 return;
             }
-            // Allow other keys to go to input
             return;
         }
 
@@ -566,7 +557,7 @@
             return;
         }
 
-        // Add to command buffer (preserve case)
+        // Add to command buffer
         commandBuffer += key;
         startCommandTimeout();
 
@@ -579,7 +570,6 @@
             return;
         }
 
-        // No match - execute single key
         executeSingleKey(key);
         resetCommandBuffer();
     }
@@ -605,7 +595,6 @@
     function tryExecuteCommand() {
         const buf = commandBuffer;
 
-        // gg - go to top
         if (buf === "gg") {
             selected = 0;
             updateList();
@@ -613,7 +602,6 @@
         }
         if (buf === "g") return "pending";
 
-        // dd - delete tab from session
         if (buf === "dd") {
             if (view === "tabs" && focusedSession) {
                 confirmDeleteTab();
@@ -622,7 +610,6 @@
         }
         if (buf === "d") return "pending";
 
-        // ff - search all tabs
         if (buf === "ff") {
             enterSearchView();
             return "executed";
@@ -755,11 +742,18 @@
         }
 
         if (view === "sessions") {
-            await openSessionInCurrentWindow();
+            // Check if current window has an active session
+            if (activeSession) {
+                // Window already has an active session, open in new window instead
+                showToast(`Window has active session "${activeSession.name}", opening in new window`, "info");
+                await openSessionInNewWindow();
+            } else {
+                // No active session in this window, open normally
+                await openSessionInCurrentWindow();
+            }
         } else if (view === "tabs") {
             await openTabInCurrentWindow();
         } else if (view === "search") {
-            // Navigate to that session's tabs view
             const item = filtered[selected];
             if (item && item.sessionId) {
                 focusedSession = sessions.find(s => s.id === item.sessionId);
@@ -867,7 +861,6 @@
         focusedSession = null;
         input.value = "";
         applyFilter();
-        // Try to select the session we were viewing
         if (previousSessionId) {
             const idx = filtered.findIndex(s => s.id === previousSessionId);
             if (idx >= 0) selected = idx;
@@ -951,7 +944,6 @@
             });
             showToast("Tab removed", "success");
 
-            // Refresh focused session
             const updatedSessions = await sendMessage({ type: "GET_SESSIONS" });
             focusedSession = updatedSessions.find(s => s.id === focusedSession.id);
 
@@ -1087,12 +1079,20 @@
 
         if (type === "success") {
             icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
+            toast.style.borderColor = "#22c55e";
+            icon.style.color = "#22c55e";
+        } else if (type === "info") {
+            icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
+            toast.style.borderColor = "#3b82f6";
+            icon.style.color = "#3b82f6";
         } else {
             icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`;
+            toast.style.borderColor = "#ef4444";
+            icon.style.color = "#ef4444";
         }
 
         msg.textContent = message;
-        toast.className = `toast show ${type}`;
+        toast.classList.add("show");
 
         setTimeout(() => {
             if (toast) toast.classList.remove("show");
@@ -1225,7 +1225,6 @@
                 background: transparent;
             }
 
-            /* Session items */
             .session-info {
                 flex: 1;
                 min-width: 0;
@@ -1276,7 +1275,6 @@
                 margin-left: 4px;
             }
 
-            /* Tab items */
             li > img {
                 width: 20px;
                 height: 20px;
@@ -1314,7 +1312,6 @@
                 flex-shrink: 0;
             }
 
-            /* Footer */
             .footer {
                 padding: 8px 16px;
                 border-top: 1px solid #2d2d44;
@@ -1326,7 +1323,6 @@
                 color: #64748b;
             }
 
-            /* Toast */
             .toast {
                 position: absolute;
                 bottom: 60px;
@@ -1349,28 +1345,12 @@
                 transform: translateX(-50%) translateY(0);
             }
 
-            .toast.success {
-                border-color: #22c55e;
-            }
-
-            .toast.error {
-                border-color: #ef4444;
-            }
-
             .toast .icon {
                 width: 16px;
                 height: 16px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-            }
-
-            .toast.success .icon {
-                color: #22c55e;
-            }
-
-            .toast.error .icon {
-                color: #ef4444;
             }
 
             .toast .icon svg {
@@ -1383,7 +1363,6 @@
                 color: #e2e8f0;
             }
 
-            /* Help Modal */
             .help-modal {
                 position: absolute;
                 top: 50%;
@@ -1447,7 +1426,6 @@
                 color: #94a3b8;
             }
 
-            /* Confirm Modal */
             .confirm-modal, .prompt-modal {
                 position: absolute;
                 top: 50%;
