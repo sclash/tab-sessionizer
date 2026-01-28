@@ -49,6 +49,17 @@
 			"description": "Add current tab to current session"
 		}
 	},
+	"content_scripts": [
+		{
+			"matches": [
+				"<all_urls>"
+			],
+			"js": [
+				"content.js"
+			],
+			"run_at": "document_start"
+		}
+	],
 	"permissions": [
 		"management",
 		"tabs",
