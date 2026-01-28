@@ -29,6 +29,7 @@ Refer to the `manifest.json` file `"commands"` section
 - `O` in `normal` should open the session under selction in a new browser window
 - `j` in `normal` move down among sessions
 - `k` in `normal` move up among sessions
+- `d` in `normal` close the session
 - `D` in `normal` delete the session under selction, it should ask for confirmation before deleting it
 - `r` in `normal` rename session currently under selection
 - `s` in `normal` sort sessions: default sorting is by the most recently used one, if `s` is pressed the sorting should switch from most recent to alphabetical and vice versa
