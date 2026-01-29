@@ -1150,11 +1150,11 @@
                 left: 50%;
                 transform: translate(-50%, -50%);
                 z-index: 2147483647;
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+                font-family: system-ui
             }
 
             .palette {
-                background: #1a1a2e;
+                background: #0f1117;
                 border-radius: 12px;
                 width: 600px;
                 max-height: 500px;
@@ -1248,7 +1248,8 @@
             }
 
             li.active {
-                background: #3b82f6;
+                // background: #3b82f6;
+                background: #2d2d44;
             }
 
             li.empty-message {
@@ -1451,7 +1452,7 @@
                 padding: 4px 8px;
                 border-radius: 4px;
                 font-size: 12px;
-                font-family: monospace;
+                font-family: system-ui
                 color: #e2e8f0;
                 min-width: 32px;
                 text-align: center;
