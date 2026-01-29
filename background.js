@@ -503,10 +503,10 @@ async function handleMessage(message, sender, sendResponse) {
                 );
 
                 // Get current tab ID to avoid closing it if it's the UI tab
-                const currentTabId = sender.tab?.id;
+                // const currentTabId = sender.tab?.id;
                 const tabIdsToClose = tabsToClose
                     .map(t => t.id)
-                    .filter(id => id !== currentTabId);
+                    // .filter(id => id !== currentTabId);
 
                 // Close the tabs
                 if (tabIdsToClose.length > 0) {
