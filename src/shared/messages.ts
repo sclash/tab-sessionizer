@@ -1,0 +1,74 @@
+import type { Session, SessionTab, ActiveSessionEntry, ToastType } from './types.js';
+
+// ---- Content → Background requests ----
+export type Request =
+  | { type: 'GET_SESSIONS' }
+  | { type: 'SAVE_SESSION'; session: Session }
+  | { type: 'DELETE_SESSION'; sessionId: string }
+  | { type: 'CREATE_SESSION'; name: string; tabs?: SessionTab[] }
+  | { type: 'GET_ACTIVE_SESSION'; windowId?: number }
+  | { type: 'SET_ACTIVE_SESSION'; windowId?: number; sessionId: string | null }
+  | { type: 'GET_CURRENT_WINDOW_ID' }
+  | { type: 'GET_CURRENT_TAB' }
+  | { type: 'GET_ALL_WINDOW_TABS'; windowId?: number }
+  | { type: 'OPEN_TABS'; urls: string[]; windowId: number }
+  | { type: 'OPEN_TABS_NEW_WINDOW'; urls: string[] }
+  | { type: 'OPEN_TAB'; url: string; windowId: number }
+  | { type: 'OPEN_TAB_NEW_WINDOW'; url: string }
+  | { type: 'ADD_TAB_TO_SESSION'; sessionId: string; tab: SessionTab }
+  | { type: 'ADD_TABS_TO_SESSION'; sessionId: string; tabs: SessionTab[] }
+  | { type: 'REMOVE_TAB_FROM_SESSION'; sessionId: string; tabUrl: string }
+  | { type: 'DEACTIVATE_SESSION_AND_CLOSE_TABS'; windowId?: number }
+  | { type: 'UPDATE_SESSION_INDICATOR'; windowId?: number };
+
+// ---- Per-request response types ----
+export interface ResponseMap {
+  GET_SESSIONS: Session[];
+  SAVE_SESSION: { success: boolean; error?: string };
+  DELETE_SESSION: { success: boolean };
+  CREATE_SESSION: { success: boolean; session?: Session; error?: string };
+  GET_ACTIVE_SESSION: Session | null;
+  SET_ACTIVE_SESSION: { success: boolean };
+  GET_CURRENT_WINDOW_ID: number;
+  GET_CURRENT_TAB: SessionTab | null;
+  GET_ALL_WINDOW_TABS: SessionTab[];
+  OPEN_TABS: { success: boolean; groupId?: number };
+  OPEN_TABS_NEW_WINDOW: { success: boolean; windowId?: number; error?: string };
+  OPEN_TAB: { success: boolean };
+  OPEN_TAB_NEW_WINDOW: { success: boolean; windowId: number };
+  ADD_TAB_TO_SESSION: { success: boolean; error?: string };
+  ADD_TABS_TO_SESSION: { success: boolean; addedCount?: number; error?: string };
+  REMOVE_TAB_FROM_SESSION: { success: boolean; error?: string };
+  DEACTIVATE_SESSION_AND_CLOSE_TABS: { success: boolean; closedCount?: number; sessionName?: string; error?: string };
+  UPDATE_SESSION_INDICATOR: { success: boolean };
+}
+
+export type ResponseFor<T extends Request['type']> = ResponseMap[T];
+
+// ---- Background → Content pushes ----
+export type Push =
+  | { type: 'TOGGLE_UI'; selectSessionFor?: 'addAllTabs' | 'addCurrentTab' }
+  | { type: 'PROMPT_NEW_SESSION'; addAllTabs?: boolean }
+  | { type: 'SHOW_TOAST'; message: string; toastType: ToastType }
+  | { type: 'SESSIONS_UPDATED' };
+
+// ---- Utility ----
+export function assertNever(x: never): never {
+  throw new Error(`Unhandled message type: ${JSON.stringify(x)}`);
+}
+
+// ---- Typed sendMessage (for use in content script) ----
+export function sendMessage<T extends Request['type']>(
+  msg: Extract<Request, { type: T }>
+): Promise<ResponseFor<T>> {
+  return new Promise((resolve, reject) => {
+    chrome.runtime.sendMessage(msg, (response: ResponseFor<T>) => {
+      const err = chrome.runtime.lastError;
+      if (err != null) {
+        reject(new Error(err.message));
+      } else {
+        resolve(response);
+      }
+    });
+  });
+}

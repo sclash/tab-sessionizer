@@ -1,0 +1,16 @@
+const PRIVILEGED_PREFIXES = [
+  'chrome://',
+  'chrome-extension://',
+  'about:',
+  'edge://',
+  'devtools://',
+  'view-source:',
+] as const;
+
+export function isPrivilegedUrl(url: string): boolean {
+  return PRIVILEGED_PREFIXES.some(prefix => url.startsWith(prefix));
+}
+
+export function filterPrivilegedUrls(urls: string[]): string[] {
+  return urls.filter(url => !isPrivilegedUrl(url));
+}
