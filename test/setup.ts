@@ -1,1 +1,6 @@
-// test setup — populated in Phase 2
+import { beforeEach } from 'vitest';
+import { installChromeMock } from './mock-chrome.js';
+
+beforeEach(() => {
+  installChromeMock();
+});
