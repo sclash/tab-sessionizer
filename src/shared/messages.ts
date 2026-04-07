@@ -7,6 +7,8 @@ export type Request =
   | { type: 'DELETE_SESSION'; sessionId: string }
   | { type: 'CREATE_SESSION'; name: string; tabs?: SessionTab[] }
   | { type: 'GET_ACTIVE_SESSION'; windowId?: number }
+  // Pass sessionId: null to clear the active session mapping without closing tabs.
+  // Use DEACTIVATE_SESSION_AND_CLOSE_TABS to close session tabs AND clear the mapping.
   | { type: 'SET_ACTIVE_SESSION'; windowId?: number; sessionId: string | null }
   | { type: 'GET_CURRENT_WINDOW_ID' }
   | { type: 'GET_CURRENT_TAB' }
@@ -35,7 +37,7 @@ export interface ResponseMap {
   OPEN_TABS: { success: boolean; groupId?: number };
   OPEN_TABS_NEW_WINDOW: { success: boolean; windowId?: number; error?: string };
   OPEN_TAB: { success: boolean };
-  OPEN_TAB_NEW_WINDOW: { success: boolean; windowId: number };
+  OPEN_TAB_NEW_WINDOW: { success: boolean; windowId?: number; error?: string };
   ADD_TAB_TO_SESSION: { success: boolean; error?: string };
   ADD_TABS_TO_SESSION: { success: boolean; addedCount?: number; error?: string };
   REMOVE_TAB_FROM_SESSION: { success: boolean; error?: string };
@@ -62,10 +64,12 @@ export function sendMessage<T extends Request['type']>(
   msg: Extract<Request, { type: T }>
 ): Promise<ResponseFor<T>> {
   return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage(msg, (response: ResponseFor<T>) => {
+    chrome.runtime.sendMessage(msg, (response: ResponseFor<T> | undefined) => {
       const err = chrome.runtime.lastError;
       if (err != null) {
         reject(new Error(err.message));
+      } else if (response === undefined) {
+        reject(new Error(`No response from background for message type: ${msg.type}`));
       } else {
         resolve(response);
       }

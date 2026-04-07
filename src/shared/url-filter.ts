@@ -7,7 +7,8 @@ const PRIVILEGED_PREFIXES = [
   'view-source:',
 ] as const;
 
-export function isPrivilegedUrl(url: string): boolean {
+export function isPrivilegedUrl(url: string | undefined): boolean {
+  if (url === undefined) return true; // treat missing URL as privileged (skip grouping)
   return PRIVILEGED_PREFIXES.some(prefix => url.startsWith(prefix));
 }
 
