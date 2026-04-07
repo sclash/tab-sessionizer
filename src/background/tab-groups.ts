@@ -21,8 +21,8 @@ export async function createGroupForTabs(
   try {
     const groupId = await chrome.tabs.group({
       createProperties: { windowId },
-      tabIds,
-    });
+      tabIds: tabIds as [number, ...number[]],
+    }) as unknown as number;
     await chrome.tabGroups.update(groupId, {
       title: session.name,
       color: session.color,
@@ -96,7 +96,7 @@ export async function openSessionInNewWindow(
   if (urls.length === 0) return { windowId: null, groupId: null };
 
   const w = await chrome.windows.create({ url: urls });
-  if (w.id === undefined) return { windowId: null, groupId: null };
+  if (!w || w.id === undefined) return { windowId: null, groupId: null };
 
   const tabs = await chrome.tabs.query({ windowId: w.id });
   const tabIds = tabs.map(t => t.id).filter((id): id is number => id !== undefined);
