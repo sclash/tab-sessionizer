@@ -8,3 +8,8 @@ example/
 __pycache__/
 
 .worktrees/
+
+dist/
+node_modules/
+coverage/
+*.log
