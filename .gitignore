@@ -2,3 +2,8 @@ example/
 *.txt
 *.zip
 *_bkp
+
+*.py
+.venv/
+__pycache__/
+
