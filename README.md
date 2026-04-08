@@ -1,5 +1,32 @@
 # Tab Sessionizer
 
+## Build
+
+Install dependencies:
+  npm install
+
+Build for development (with source maps):
+  npm run build
+
+Build for production:
+  NODE_ENV=production npm run build
+
+Watch mode (rebuilds on file change):
+  npm run watch
+
+Run tests:
+  npm test
+
+Type checking:
+  npm run typecheck
+
+## Loading in Chrome
+
+1. Run `npm run build`
+2. Open Chrome → chrome://extensions/
+3. Enable "Developer mode" (top right)
+4. Click "Load unpacked" → select the `dist/` folder
+
 ![](tab-sessionizer-128.png "Title")
 
 
