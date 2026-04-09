@@ -1,7 +1,5 @@
 import { isPrivilegedUrl } from '../shared/url-filter.js';
-import { getActiveSessionEntry } from './active-sessions.js';
-import { listSessions, writeSession } from './session-store.js';
-import { updateIndicator } from './indicator.js';
+import { getActiveSessions } from './active-sessions.js';
 
 async function injectContentScript(tabId: number): Promise<boolean> {
   try {
@@ -33,7 +31,6 @@ export function registerCommands(): void {
       if (!injected) return;
 
       const tabId = tab.id;
-      const windowId = tab.windowId;
 
       switch (command) {
         case 'toggle-ui':
@@ -44,77 +41,29 @@ export function registerCommands(): void {
           sendToTab(tabId, { type: 'PROMPT_NEW_SESSION', addAllTabs: true });
           break;
 
-        case 'add-all-to-session': {
-          const entry = await getActiveSessionEntry(windowId);
-          if (entry !== null) {
-            // Active session exists: add all window tabs directly
-            const windowTabs = await chrome.tabs.query({ windowId });
-            const tabsToAdd = windowTabs
-              .filter(t => t.url && !isPrivilegedUrl(t.url))
-              .map(t => ({
-                url: t.url!,
-                title: t.title ?? t.url ?? '',
-                favIconUrl: t.favIconUrl ?? '',
-                index: t.index,
-              }));
-
-            const sessions = await listSessions();
-            const session = sessions.find(s => s.id === entry.sessionId);
-            if (session !== undefined) {
-              const existingUrls = new Set(session.tabs.map(t => t.url));
-              const newTabs = tabsToAdd.filter(t => !existingUrls.has(t.url));
-              session.tabs = [...session.tabs, ...newTabs];
-              session.lastUsed = Date.now();
-              await writeSession(session);
-              await updateIndicator(windowId);
-              sendToTab(tabId, {
-                type: 'SHOW_TOAST',
-                message: `Added ${newTabs.length} tab(s) to "${session.name}"`,
-                toastType: 'success',
-              });
-            }
-          } else {
-            // No active session: prompt user to select one
-            sendToTab(tabId, { type: 'TOGGLE_UI', selectSessionFor: 'addAllTabs' });
-          }
+        case 'add-all-to-session':
+          // Always show session picker; content script excludes already-grouped tabs
+          sendToTab(tabId, { type: 'TOGGLE_UI', selectSessionFor: 'addAllTabs' });
           break;
-        }
 
         case 'add-tab-to-session': {
-          const entry = await getActiveSessionEntry(windowId);
-          if (entry !== null) {
-            const tabData = {
-              url: tab.url!,
-              title: tab.title ?? tab.url ?? '',
-              favIconUrl: tab.favIconUrl ?? '',
-              index: tab.index,
-            };
-
-            const sessions = await listSessions();
-            const session = sessions.find(s => s.id === entry.sessionId);
-            if (session !== undefined) {
-              const existingUrls = new Set(session.tabs.map(t => t.url));
-              if (!existingUrls.has(tabData.url)) {
-                session.tabs = [...session.tabs, tabData];
-                session.lastUsed = Date.now();
-                await writeSession(session);
-                await updateIndicator(windowId);
-                sendToTab(tabId, {
-                  type: 'SHOW_TOAST',
-                  message: `Added tab to "${session.name}"`,
-                  toastType: 'success',
-                });
-              } else {
-                sendToTab(tabId, {
-                  type: 'SHOW_TOAST',
-                  message: 'Tab already in session',
-                  toastType: 'error',
-                });
-              }
-            }
-          } else {
-            sendToTab(tabId, { type: 'TOGGLE_UI', selectSessionFor: 'addCurrentTab' });
+          // Block if the current tab is already in an active session group
+          const activeSessions = await getActiveSessions();
+          const activeGroupIds = new Set(
+            Object.values(activeSessions)
+              .flat()
+              .map(e => e.groupId)
+              .filter((id): id is number => id !== undefined)
+          );
+          if (tab.groupId !== undefined && tab.groupId !== -1 && activeGroupIds.has(tab.groupId)) {
+            sendToTab(tabId, {
+              type: 'SHOW_TOAST',
+              message: 'Tab is already part of an active session',
+              toastType: 'error',
+            });
+            break;
           }
+          sendToTab(tabId, { type: 'TOGGLE_UI', selectSessionFor: 'addCurrentTab' });
           break;
         }
 

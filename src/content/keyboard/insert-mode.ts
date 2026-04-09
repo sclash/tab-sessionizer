@@ -1,43 +1,52 @@
 import { setMode } from '../state.js';
 import { updateModeBadge } from '../ui/indicators.js';
 import { getShadowRoot } from '../ui/shadow-root.js';
+import { focusHiddenInput } from '../hidden-input.js';
 import { move } from '../actions/navigation.js';
 import { handleEnter } from '../actions/tab-actions.js';
 
 /**
- * Handle a keydown event in insert mode.
- * Returns true if the key was handled (caller should preventDefault).
- * Returns false if the input element should handle the key natively.
+ * Handle a keydown event while in insert mode.
+ * The main-doc hidden input always holds browser focus (preventing Vimium from
+ * intercepting), so we drive the shadow search input manually here.
  */
-export function handleInsertKey(key: string, inputEl: HTMLInputElement | null): boolean {
-  const keyLower = key.toLowerCase();
-
-  if (keyLower === 'escape') {
+export function handleInsertKey(key: string): void {
+  if (key === 'Escape') {
     setMode('normal');
     updateModeBadge('normal');
-    if (inputEl) inputEl.blur();
-    // Focus the hidden input so normal mode keyboard events are captured
-    const root = getShadowRoot();
-    const hiddenInput = root?.querySelector<HTMLInputElement>('.hidden-input');
-    if (hiddenInput) hiddenInput.focus();
-    return true;
+    focusHiddenInput();
+    return;
   }
 
-  if (keyLower === 'enter') {
+  if (key === 'Enter') {
     void handleEnter();
-    return true;
+    return;
   }
 
-  if (keyLower === 'arrowdown') {
+  if (key === 'ArrowDown') {
     move(1);
-    return true;
+    return;
   }
 
-  if (keyLower === 'arrowup') {
+  if (key === 'ArrowUp') {
     move(-1);
-    return true;
+    return;
   }
 
-  // All other keys — let the input handle them natively
-  return false;
+  // Typing: forward to the shadow search input manually.
+  const root = getShadowRoot();
+  const searchInput = root?.querySelector<HTMLInputElement>('.search-input');
+  if (!searchInput) return;
+
+  if (key === 'Backspace') {
+    searchInput.value = searchInput.value.slice(0, -1);
+  } else if (key === 'Delete') {
+    searchInput.value = '';
+  } else if (key.length === 1) {
+    searchInput.value += key;
+  } else {
+    return; // Nothing to forward (F-keys, PageUp, Tab, …)
+  }
+
+  searchInput.dispatchEvent(new Event('input', { bubbles: true }));
 }

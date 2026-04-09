@@ -15,6 +15,7 @@ export function buildSessionListItems(
   sessions: Session[],
   selectedIndex: number,
   activeSessionId: string | null,
+  openSessionIds: string[],
   onSelect: (index: number) => void
 ): void {
   ul.innerHTML = '';
@@ -47,6 +48,11 @@ export function buildSessionListItems(
       activeBadge.className = 'active-badge';
       activeBadge.textContent = 'ACTIVE';
       meta.appendChild(activeBadge);
+    } else if (openSessionIds.includes(item.id)) {
+      const openBadge = document.createElement('span');
+      openBadge.className = 'open-badge';
+      openBadge.textContent = 'OPEN';
+      meta.appendChild(openBadge);
     }
 
     info.appendChild(name);

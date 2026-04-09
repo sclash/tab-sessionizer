@@ -175,6 +175,17 @@
       return { ok: false, kind: "unknown", error: err instanceof Error ? err : new Error(String(err)) };
     }
   }
+  async function addTabIfNew(sessionId, tab) {
+    const session = await readSession(sessionId);
+    if (session === null) {
+      return { ok: false, kind: "unknown", error: new Error(`Session ${sessionId} not found`) };
+    }
+    if (session.tabs.some((t) => t.url === tab.url)) {
+      return { ok: true };
+    }
+    const updated = { ...session, tabs: [...session.tabs, tab] };
+    return writeSession(updated);
+  }
 
   // src/background/migration.ts
   function pickColorForMigration(sessionId) {
@@ -486,6 +497,56 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
   }
 
   // src/background/messaging.ts
+  async function performDeleteSession(sessionId) {
+    const sessionToDelete = await readSession(sessionId);
+    await deleteSession(sessionId);
+    const activeSessions = await getActiveSessions();
+    let changed = false;
+    for (const windowIdStr of Object.keys(activeSessions)) {
+      const winId = Number(windowIdStr);
+      const entries = activeSessions[winId] ?? [];
+      const matchingEntry = entries.find((e) => e.sessionId === sessionId);
+      if (matchingEntry !== void 0) {
+        if (matchingEntry.groupId !== void 0) {
+          const group = await tryGetGroup(matchingEntry.groupId);
+          if (group !== null) {
+            const groupTabs = await chrome.tabs.query({ groupId: matchingEntry.groupId });
+            const tabIds = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
+            if (tabIds.length > 0) {
+              try {
+                await chrome.tabs.ungroup(tabIds);
+              } catch {
+              }
+            }
+          }
+        }
+        const remaining = entries.filter((e) => e.sessionId !== sessionId);
+        if (remaining.length === 0) {
+          delete activeSessions[winId];
+        } else {
+          activeSessions[winId] = remaining;
+        }
+        changed = true;
+      }
+    }
+    if (changed) await saveActiveSessions(activeSessions);
+    if (sessionToDelete) {
+      try {
+        const namedGroups = await chrome.tabGroups.query({ title: sessionToDelete.name });
+        for (const group of namedGroups) {
+          const groupTabs = await chrome.tabs.query({ groupId: group.id });
+          const tabIds = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
+          if (tabIds.length > 0) {
+            try {
+              await chrome.tabs.ungroup(tabIds);
+            } catch {
+            }
+          }
+        }
+      } catch {
+      }
+    }
+  }
   function registerMessaging() {
     chrome.runtime.onMessage.addListener(
       (message, sender, sendResponse) => {
@@ -515,57 +576,23 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
           sessions.push(message.session);
         }
         await writeSession(message.session);
+        const allActiveSessions = await getActiveSessions();
+        for (const entries of Object.values(allActiveSessions)) {
+          const entry = entries.find((e) => e.sessionId === message.session.id);
+          if (entry?.groupId !== void 0) {
+            const group = await tryGetGroup(entry.groupId);
+            if (group !== null) {
+              try {
+                await chrome.tabGroups.update(entry.groupId, { title: message.session.name });
+              } catch {
+              }
+            }
+          }
+        }
         return { success: true };
       }
       case "DELETE_SESSION": {
-        const sessionToDelete = await readSession(message.sessionId);
-        await deleteSession(message.sessionId);
-        const activeSessions = await getActiveSessions();
-        let changed = false;
-        for (const windowIdStr of Object.keys(activeSessions)) {
-          const winId = Number(windowIdStr);
-          const entries = activeSessions[winId] ?? [];
-          const matchingEntry = entries.find((e) => e.sessionId === message.sessionId);
-          if (matchingEntry !== void 0) {
-            if (matchingEntry.groupId !== void 0) {
-              const group = await tryGetGroup(matchingEntry.groupId);
-              if (group !== null) {
-                const groupTabs = await chrome.tabs.query({ groupId: matchingEntry.groupId });
-                const tabIds = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
-                if (tabIds.length > 0) {
-                  try {
-                    await chrome.tabs.ungroup(tabIds);
-                  } catch {
-                  }
-                }
-              }
-            }
-            const remaining = entries.filter((e) => e.sessionId !== message.sessionId);
-            if (remaining.length === 0) {
-              delete activeSessions[winId];
-            } else {
-              activeSessions[winId] = remaining;
-            }
-            changed = true;
-          }
-        }
-        if (changed) await saveActiveSessions(activeSessions);
-        if (sessionToDelete) {
-          try {
-            const namedGroups = await chrome.tabGroups.query({ title: sessionToDelete.name });
-            for (const group of namedGroups) {
-              const groupTabs = await chrome.tabs.query({ groupId: group.id });
-              const tabIds = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
-              if (tabIds.length > 0) {
-                try {
-                  await chrome.tabs.ungroup(tabIds);
-                } catch {
-                }
-              }
-            }
-          } catch {
-          }
-        }
+        await performDeleteSession(message.sessionId);
         return { success: true };
       }
       case "CREATE_SESSION": {
@@ -609,9 +636,16 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
       case "GET_ACTIVE_SESSION": {
         const windowId = message.windowId ?? sender.tab?.windowId;
         if (windowId === void 0) return null;
-        const entry = await getActiveSessionEntry(windowId);
-        if (entry === null) return null;
-        return readSession(entry.sessionId);
+        const allEntries = await getActiveSessions();
+        const windowEntries = allEntries[windowId] ?? [];
+        if (windowEntries.length === 0) return null;
+        const [focusedTab] = await chrome.tabs.query({ active: true, windowId });
+        if (focusedTab?.groupId !== void 0 && focusedTab.groupId !== -1) {
+          const match = windowEntries.find((e) => e.groupId === focusedTab.groupId);
+          if (match !== void 0) return readSession(match.sessionId);
+        }
+        const first = windowEntries[0];
+        return first !== void 0 ? readSession(first.sessionId) : null;
       }
       case "SET_ACTIVE_SESSION": {
         const windowId = message.windowId ?? sender.tab?.windowId;
@@ -801,6 +835,12 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
           return { success: false, error: "Session not found" };
         }
         session.tabs = session.tabs.filter((t) => t.url !== message.tabUrl);
+        if (session.tabs.length === 0) {
+          await performDeleteSession(session.id);
+          const windowId2 = sender.tab?.windowId;
+          if (windowId2 !== void 0) await updateIndicator(windowId2);
+          return { success: true };
+        }
         session.lastUsed = Date.now();
         await writeSession(session);
         const windowId = sender.tab?.windowId;
@@ -823,6 +863,38 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
         }
         return { success: true };
       }
+      case "DELETE_SESSION_AND_CLOSE_TABS": {
+        const session = await readSession(message.sessionId);
+        if (!session) return { success: false, error: "Session not found" };
+        const sessionName = session.name;
+        const sessionUrls = new Set(session.tabs.map((t) => t.url));
+        const allActiveSessions = await getActiveSessions();
+        let totalClosed = 0;
+        for (const [winIdStr, entries] of Object.entries(allActiveSessions)) {
+          const winId = Number(winIdStr);
+          const entry = entries.find((e) => e.sessionId === message.sessionId);
+          if (!entry) continue;
+          let tabIdsToClose;
+          if (entry.groupId !== void 0) {
+            const group = await tryGetGroup(entry.groupId);
+            if (group !== null) {
+              const groupTabs = await chrome.tabs.query({ windowId: winId, groupId: entry.groupId });
+              tabIdsToClose = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
+            } else {
+              tabIdsToClose = [];
+            }
+          } else {
+            const windowTabs = await chrome.tabs.query({ windowId: winId });
+            tabIdsToClose = windowTabs.filter((t) => t.url && sessionUrls.has(t.url) && !isPrivilegedUrl(t.url)).map((t) => t.id).filter((id) => id !== void 0);
+          }
+          if (tabIdsToClose.length > 0) {
+            await chrome.tabs.remove(tabIdsToClose);
+            totalClosed += tabIdsToClose.length;
+          }
+        }
+        await performDeleteSession(message.sessionId);
+        return { success: true, closedCount: totalClosed, sessionName };
+      }
       case "DEACTIVATE_SESSION_AND_CLOSE_TABS": {
         const windowId = message.windowId ?? sender.tab?.windowId;
         if (windowId === void 0) return { success: false, error: "No window ID" };
@@ -830,9 +902,18 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
         if (entry === null) return { success: false, error: "No active session" };
         const session = await readSession(entry.sessionId);
         const sessionName = session?.name;
-        const windowTabs = await chrome.tabs.query({ windowId });
-        const sessionUrls = new Set(session?.tabs.map((t) => t.url) ?? []);
-        const tabIdsToClose = windowTabs.filter((t) => t.url && sessionUrls.has(t.url) && !isPrivilegedUrl(t.url)).map((t) => t.id).filter((id) => id !== void 0);
+        let tabIdsToClose = [];
+        if (entry.groupId !== void 0) {
+          const group = await tryGetGroup(entry.groupId);
+          if (group !== null) {
+            const groupTabs = await chrome.tabs.query({ windowId, groupId: entry.groupId });
+            tabIdsToClose = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
+          }
+        } else {
+          const sessionUrls = new Set(session?.tabs.map((t) => t.url) ?? []);
+          const windowTabs = await chrome.tabs.query({ windowId });
+          tabIdsToClose = windowTabs.filter((t) => t.url && sessionUrls.has(t.url) && !isPrivilegedUrl(t.url)).map((t) => t.id).filter((id) => id !== void 0);
+        }
         if (tabIdsToClose.length > 0) {
           await chrome.tabs.remove(tabIdsToClose);
         }
@@ -844,6 +925,132 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
         const windowId = message.windowId ?? sender.tab?.windowId;
         if (windowId !== void 0) await updateIndicator(windowId);
         return { success: true };
+      }
+      case "OPEN_SEARCH_RESULT_TAB": {
+        const { url, sessionId, windowId } = message;
+        const session = await readSession(sessionId);
+        if (session === null) return { action: "focused", sessionName: "" };
+        const existingEntry = await findActiveSessionEntry(windowId, sessionId);
+        if (existingEntry === null) {
+          const { groupId } = await openSessionTabs(session, windowId);
+          await setActiveSessionEntry(windowId, {
+            sessionId: session.id,
+            ...groupId !== null ? { groupId } : {}
+          });
+          session.lastUsed = Date.now();
+          await writeSession(session);
+          await updateIndicator(windowId);
+          return { action: "opened_whole_session", sessionName: session.name };
+        }
+        const windowTabs = await chrome.tabs.query({ windowId });
+        const openTab = windowTabs.find((t) => t.url === url);
+        if (openTab?.id !== void 0) {
+          await chrome.tabs.update(openTab.id, { active: true });
+          return { action: "focused", sessionName: session.name };
+        }
+        const newTab = await chrome.tabs.create({ url, windowId, active: true });
+        if (newTab.id !== void 0 && existingEntry.groupId !== void 0) {
+          const group = await tryGetGroup(existingEntry.groupId);
+          if (group !== null) {
+            try {
+              await addTabToGroup(existingEntry.groupId, newTab.id);
+            } catch {
+            }
+          }
+        }
+        await addTabIfNew(sessionId, {
+          url,
+          title: session.tabs.find((t) => t.url === url)?.title ?? url,
+          favIconUrl: session.tabs.find((t) => t.url === url)?.favIconUrl ?? "",
+          index: newTab.index
+        });
+        return { action: "opened_in_session", sessionName: session.name };
+      }
+      case "MOVE_TAB_TO_SESSION": {
+        const { tab, fromSessionId, toSessionId, windowId } = message;
+        const sourceSession = await readSession(fromSessionId);
+        if (sourceSession) {
+          sourceSession.tabs = sourceSession.tabs.filter((t) => t.url !== tab.url);
+          if (sourceSession.tabs.length === 0) {
+            await performDeleteSession(sourceSession.id);
+          } else {
+            sourceSession.lastUsed = Date.now();
+            await writeSession(sourceSession);
+          }
+        }
+        const targetSession = await readSession(toSessionId);
+        if (!targetSession) return { success: false, error: "Target session not found" };
+        if (!targetSession.tabs.some((t) => t.url === tab.url)) {
+          targetSession.tabs = [...targetSession.tabs, tab];
+          targetSession.lastUsed = Date.now();
+          await writeSession(targetSession);
+        }
+        const sourceEntry = await findActiveSessionEntry(windowId, fromSessionId);
+        if (sourceEntry?.groupId !== void 0) {
+          const srcGroup = await tryGetGroup(sourceEntry.groupId);
+          if (srcGroup !== null) {
+            const srcTabs = await chrome.tabs.query({ windowId, groupId: sourceEntry.groupId });
+            const physicalTab = srcTabs.find((t) => t.url === tab.url);
+            if (physicalTab?.id !== void 0) {
+              try {
+                await chrome.tabs.ungroup([physicalTab.id]);
+              } catch {
+              }
+            }
+          }
+        }
+        const targetEntry = await findActiveSessionEntry(windowId, toSessionId);
+        let action = "moved_only";
+        if (targetEntry !== null) {
+          const windowTabs = await chrome.tabs.query({ windowId });
+          const existingTab = windowTabs.find((t) => t.url === tab.url);
+          if (existingTab?.id !== void 0) {
+            if (targetEntry.groupId !== void 0) {
+              const tgtGroup = await tryGetGroup(targetEntry.groupId);
+              if (tgtGroup !== null) {
+                try {
+                  await addTabToGroup(targetEntry.groupId, existingTab.id);
+                } catch {
+                }
+              }
+            }
+            await chrome.tabs.update(existingTab.id, { active: true });
+            action = "focused";
+          } else {
+            const newTab = await chrome.tabs.create({ url: tab.url, windowId, active: true });
+            if (newTab.id !== void 0 && targetEntry.groupId !== void 0) {
+              const tgtGroup = await tryGetGroup(targetEntry.groupId);
+              if (tgtGroup !== null) {
+                try {
+                  await addTabToGroup(targetEntry.groupId, newTab.id);
+                } catch {
+                }
+              }
+            }
+            action = "opened_in_group";
+          }
+        }
+        await updateIndicator(windowId);
+        return { success: true, action };
+      }
+      case "GET_OPEN_SESSION_IDS": {
+        let liveGroupIds;
+        try {
+          const groups = await chrome.tabGroups.query({});
+          liveGroupIds = new Set(groups.map((g) => g.id));
+        } catch {
+          liveGroupIds = /* @__PURE__ */ new Set();
+        }
+        const allSessions = await getActiveSessions();
+        const ids = [];
+        for (const entries of Object.values(allSessions)) {
+          for (const entry of entries) {
+            if (entry.groupId !== void 0 && liveGroupIds.has(entry.groupId)) {
+              if (!ids.includes(entry.sessionId)) ids.push(entry.sessionId);
+            }
+          }
+        }
+        return ids;
       }
       case "DISABLE_VIMIUM": {
         const id = getVimiumId();

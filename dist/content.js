@@ -20,6 +20,8 @@
     getFilteredTabs: () => getFilteredTabs,
     getFocusedSession: () => getFocusedSession,
     getMode: () => getMode,
+    getMovingTab: () => getMovingTab,
+    getOpenSessionIds: () => getOpenSessionIds,
     getSearchResults: () => getSearchResults,
     getSelectSessionFor: () => getSelectSessionFor,
     getSelected: () => getSelected,
@@ -34,6 +36,8 @@
     setFilteredTabs: () => setFilteredTabs,
     setFocusedSession: () => setFocusedSession,
     setMode: () => setMode,
+    setMovingTab: () => setMovingTab,
+    setOpenSessionIds: () => setOpenSessionIds,
     setSearchResults: () => setSearchResults,
     setSelectSessionFor: () => setSelectSessionFor,
     setSelected: () => setSelected,
@@ -42,7 +46,7 @@
     setView: () => setView,
     setVisible: () => setVisible
   });
-  var visible, sessions, filtered, filteredTabs, searchResults, selected, mode, view, focusedSession, sortBy, commandBuffer, currentWindowId, activeSession, selectSessionFor, getVisible, getSessions, getFiltered, getFilteredTabs, getSearchResults, getSelected, getMode, getView, getFocusedSession, getSortBy, getCommandBuffer, getCurrentWindowId, getActiveSession, getSelectSessionFor, setVisible, setSessions, setFiltered, setFilteredTabs, setSearchResults, setSelected, setMode, setView, setFocusedSession, setSortBy, setCommandBuffer, setCurrentWindowId, setActiveSession, setSelectSessionFor;
+  var visible, sessions, filtered, filteredTabs, searchResults, selected, mode, view, focusedSession, sortBy, commandBuffer, currentWindowId, activeSession, selectSessionFor, movingTab, openSessionIds, getVisible, getSessions, getFiltered, getFilteredTabs, getSearchResults, getSelected, getMode, getView, getFocusedSession, getSortBy, getCommandBuffer, getCurrentWindowId, getActiveSession, getSelectSessionFor, getMovingTab, getOpenSessionIds, setVisible, setSessions, setFiltered, setFilteredTabs, setSearchResults, setSelected, setMode, setView, setFocusedSession, setSortBy, setCommandBuffer, setCurrentWindowId, setActiveSession, setSelectSessionFor, setMovingTab, setOpenSessionIds;
   var init_state = __esm({
     "src/content/state.ts"() {
       "use strict";
@@ -60,6 +64,8 @@
       currentWindowId = null;
       activeSession = null;
       selectSessionFor = null;
+      movingTab = null;
+      openSessionIds = [];
       getVisible = () => visible;
       getSessions = () => sessions;
       getFiltered = () => filtered;
@@ -74,6 +80,8 @@
       getCurrentWindowId = () => currentWindowId;
       getActiveSession = () => activeSession;
       getSelectSessionFor = () => selectSessionFor;
+      getMovingTab = () => movingTab;
+      getOpenSessionIds = () => openSessionIds;
       setVisible = (v) => {
         visible = v;
       };
@@ -115,6 +123,12 @@
       };
       setSelectSessionFor = (v) => {
         selectSessionFor = v;
+      };
+      setMovingTab = (v) => {
+        movingTab = v;
+      };
+      setOpenSessionIds = (ids) => {
+        openSessionIds = ids;
       };
     }
   });
@@ -322,8 +336,9 @@
     const value = inputEl?.value ?? "";
     if (promptModal) promptModal.classList.remove("show");
     if (promptCallback) {
-      promptCallback(value);
+      const cb = promptCallback;
       promptCallback = null;
+      cb(value);
     }
   }
   function cancelPrompt() {
@@ -399,7 +414,7 @@
   });
 
   // src/content/ui/list.ts
-  function buildSessionListItems(ul, sessions2, selectedIndex, activeSessionId, onSelect) {
+  function buildSessionListItems(ul, sessions2, selectedIndex, activeSessionId, openSessionIds2, onSelect) {
     ul.innerHTML = "";
     if (sessions2.length === 0) {
       const li = document.createElement("li");
@@ -424,6 +439,11 @@
         activeBadge.className = "active-badge";
         activeBadge.textContent = "ACTIVE";
         meta.appendChild(activeBadge);
+      } else if (openSessionIds2.includes(item.id)) {
+        const openBadge = document.createElement("span");
+        openBadge.className = "open-badge";
+        openBadge.textContent = "OPEN";
+        meta.appendChild(openBadge);
       }
       info.appendChild(name);
       info.appendChild(meta);
@@ -621,9 +641,10 @@
     const selected2 = getSelected();
     const activeSession2 = getActiveSession();
     const activeSessionId = activeSession2?.id ?? null;
+    const openSessionIds2 = getOpenSessionIds();
     if (view2 === "sessions") {
       const filtered2 = getFiltered();
-      buildSessionListItems(ul, filtered2, selected2, activeSessionId, (i) => {
+      buildSessionListItems(ul, filtered2, selected2, activeSessionId, openSessionIds2, (i) => {
         setSelected(i);
         render();
       });
@@ -775,6 +796,7 @@
     setFocusedSession(null);
     setFilteredTabs(null);
     setSelectSessionFor(null);
+    setMovingTab(null);
     setCommandBuffer("");
     setSearchResults([]);
   }
@@ -794,6 +816,7 @@
   __export(session_actions_exports, {
     confirmDeleteSession: () => confirmDeleteSession,
     deactivateSessionAndCloseTabs: () => deactivateSessionAndCloseTabs,
+    deleteSessionAndCloseTabs: () => deleteSessionAndCloseTabs,
     openSession: () => openSession,
     openSessionInCurrentWindow: () => openSessionInCurrentWindow,
     openSessionInNewWindow: () => openSessionInNewWindow,
@@ -872,21 +895,55 @@
       render();
     });
   }
-  async function renameSession(session) {
+  async function deleteSessionAndCloseTabs(session) {
     const filtered2 = getFiltered();
     const s = session ?? filtered2[getSelected()];
     if (!s) return;
-    showPrompt(`Rename "${s.name}" to:`, s.name, async (newName) => {
-      if (!newName || !newName.trim()) {
-        showToast("Name cannot be empty", "error");
-        return;
+    showConfirm(`Delete "${s.name}" and close all its tabs?`, async () => {
+      const result = await sendMessage({ type: "DELETE_SESSION_AND_CLOSE_TABS", sessionId: s.id });
+      if (result.success) {
+        showToast(
+          `Deleted "${result.sessionName ?? s.name}" and closed ${result.closedCount ?? 0} tab(s)`,
+          "success"
+        );
+      } else {
+        showToast(result.error ?? "Failed", "error");
       }
-      s.name = newName.trim();
-      await sendMessage({ type: "SAVE_SESSION", session: s });
-      showToast(`Renamed to "${newName.trim()}"`, "success");
       await reloadSessions();
+      const newFiltered = getFiltered();
+      if (getSelected() >= newFiltered.length) {
+        setSelected(Math.max(0, newFiltered.length - 1));
+      }
       render();
     });
+  }
+  async function renameSession(session) {
+    const filtered2 = getFiltered();
+    const maybeS = session ?? filtered2[getSelected()];
+    if (!maybeS) return;
+    const s = maybeS;
+    function promptRename(promptMessage, defaultValue) {
+      showPrompt(promptMessage, defaultValue, async (newName) => {
+        if (!newName || !newName.trim()) {
+          showToast("Name cannot be empty", "error");
+          return;
+        }
+        const trimmed = newName.trim();
+        const isDuplicate = getSessions().some(
+          (other) => other.id !== s.id && other.name.toLowerCase() === trimmed.toLowerCase()
+        );
+        if (isDuplicate) {
+          promptRename(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+          return;
+        }
+        s.name = trimmed;
+        await sendMessage({ type: "SAVE_SESSION", session: s });
+        showToast(`Renamed to "${trimmed}"`, "success");
+        await reloadSessions();
+        render();
+      });
+    }
+    promptRename(`Rename "${s.name}" to:`, s.name);
   }
   async function saveNewSession(name, addAllTabs) {
     const windowId = getCurrentWindowId();
@@ -956,6 +1013,17 @@
     }
     return void 0;
   }
+  function getSessionForSelectedTab() {
+    const view2 = getView();
+    if (view2 === "tabs") {
+      return getFocusedSession() ?? void 0;
+    } else if (view2 === "search") {
+      const result = getSearchResults()[getSelected()];
+      if (!result) return void 0;
+      return getSessions().find((s) => s.id === result.sessionId);
+    }
+    return void 0;
+  }
   async function openTabInCurrentWindow(tab) {
     const t = tab ?? getSelectedTab();
     if (!t) return;
@@ -972,32 +1040,129 @@
   }
   async function confirmDeleteTab(tab, session) {
     const t = tab ?? getSelectedTab();
-    const focusedSession2 = session ?? getFocusedSession();
-    if (!t || !focusedSession2) return;
+    const ownerSession = session ?? getSessionForSelectedTab();
+    if (!t || !ownerSession) return;
+    const view2 = getView();
     showConfirm(`Remove "${t.title}" from session?`, async () => {
       await sendMessage({
         type: "REMOVE_TAB_FROM_SESSION",
-        sessionId: focusedSession2.id,
+        sessionId: ownerSession.id,
         tabUrl: t.url
       });
       showToast("Tab removed", "success");
-      const updatedSessions = await sendMessage({ type: "GET_SESSIONS" });
-      const updatedSession = updatedSessions.find((s) => s.id === focusedSession2.id) ?? null;
-      setFocusedSession(updatedSession);
-      if (!updatedSession || updatedSession.tabs.length === 0) {
-        const { exitTabsView: exitTabsView2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));
-        exitTabsView2();
-      } else {
-        if (getSelected() >= updatedSession.tabs.length) {
-          setSelected(Math.max(0, updatedSession.tabs.length - 1));
+      if (view2 === "search") {
+        const updatedSessions = await sendMessage({ type: "GET_SESSIONS" });
+        const { sortSessions: sortSessions3 } = await Promise.resolve().then(() => (init_data(), data_exports));
+        const sorted = sortSessions3(updatedSessions, getSortBy());
+        setSessions(sorted);
+        setFiltered(sorted);
+        const updatedResults = getSearchResults().filter(
+          (r) => !(r.url === t.url && r.sessionId === ownerSession.id)
+        );
+        setSearchResults(updatedResults);
+        if (updatedResults.length === 0) {
+          const { exitSearchView: exitSearchView2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));
+          exitSearchView2();
+        } else {
+          if (getSelected() >= updatedResults.length) {
+            setSelected(Math.max(0, updatedResults.length - 1));
+          }
+          render();
         }
-        render();
+      } else {
+        const updatedSessions = await sendMessage({ type: "GET_SESSIONS" });
+        const updatedSession = updatedSessions.find((s) => s.id === ownerSession.id) ?? null;
+        setFocusedSession(updatedSession);
+        if (!updatedSession || updatedSession.tabs.length === 0) {
+          const { exitTabsView: exitTabsView2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));
+          exitTabsView2();
+        } else {
+          if (getSelected() >= updatedSession.tabs.length) {
+            setSelected(Math.max(0, updatedSession.tabs.length - 1));
+          }
+          render();
+        }
       }
     });
+  }
+  async function moveTab() {
+    const view2 = getView();
+    const maybeTab = getSelectedTab();
+    const maybeOwner = getSessionForSelectedTab();
+    if (!maybeTab || !maybeOwner) return;
+    const tab = maybeTab;
+    const ownerSession = maybeOwner;
+    const allSessions = getSessions();
+    const otherSessions = allSessions.filter((s) => s.id !== ownerSession.id);
+    if (otherSessions.length === 0) {
+      let promptMoveToNew2 = function(promptMessage, defaultValue) {
+        showPrompt(promptMessage, defaultValue, async (name) => {
+          if (!name || !name.trim()) {
+            showToast("Session name cannot be empty", "error");
+            return;
+          }
+          const trimmed = name.trim();
+          const isDuplicate = getSessions().some(
+            (s) => s.name.toLowerCase() === trimmed.toLowerCase()
+          );
+          if (isDuplicate) {
+            promptMoveToNew2(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+            return;
+          }
+          const windowId = getCurrentWindowId();
+          const createResult = await sendMessage({
+            type: "CREATE_SESSION",
+            name: trimmed,
+            tabs: [tab],
+            ...windowId !== null ? { windowId } : {}
+          });
+          if (createResult.success) {
+            await sendMessage({
+              type: "REMOVE_TAB_FROM_SESSION",
+              sessionId: ownerSession.id,
+              tabUrl: tab.url
+            });
+            showToast(`Moved to new session "${trimmed}"`, "success");
+          } else {
+            showToast("Failed to create session", "error");
+          }
+          destroy();
+        });
+      };
+      var promptMoveToNew = promptMoveToNew2;
+      promptMoveToNew2("No other sessions. Enter name for new session:", "");
+      return;
+    }
+    void view2;
+    setMovingTab({ tab, fromSessionId: ownerSession.id });
+    setView("sessions");
+    setFiltered(otherSessions);
+    setSelected(0);
+    render();
   }
   async function handleEnter() {
     const view2 = getView();
     if (view2 === "sessions") {
+      const movingTab2 = getMovingTab();
+      if (movingTab2 !== null) {
+        const filtered2 = getFiltered();
+        const targetSession = filtered2[getSelected()];
+        if (!targetSession) return;
+        const windowId = getCurrentWindowId() ?? 0;
+        const result = await sendMessage({
+          type: "MOVE_TAB_TO_SESSION",
+          tab: movingTab2.tab,
+          fromSessionId: movingTab2.fromSessionId,
+          toSessionId: targetSession.id,
+          windowId
+        });
+        showToast(
+          result.success ? `Moved to "${targetSession.name}"` : result.error ?? "Failed to move tab",
+          result.success ? "success" : "error"
+        );
+        destroy();
+        return;
+      }
       const selectSessionFor2 = getSelectSessionFor();
       if (selectSessionFor2 === "addAllTabs" || selectSessionFor2 === "addCurrentTab") {
         const filtered2 = getFiltered();
@@ -1026,9 +1191,44 @@
       }
       const { openSession: openSession3 } = await Promise.resolve().then(() => (init_session_actions(), session_actions_exports));
       await openSession3();
-    } else if (view2 === "tabs" || view2 === "search") {
-      await openTabInCurrentWindow();
+    } else if (view2 === "tabs") {
+      const t = getSelectedTab();
+      const session = getFocusedSession();
+      if (!t || !session) return;
+      const windowId = getCurrentWindowId();
+      if (windowId === null) return;
+      await sendMessage({
+        type: "OPEN_SEARCH_RESULT_TAB",
+        url: t.url,
+        sessionId: session.id,
+        windowId
+      });
+      destroy();
+    } else if (view2 === "search") {
+      const results = getSearchResults();
+      const result = results[getSelected()];
+      if (!result) return;
+      const windowId = getCurrentWindowId();
+      if (windowId === null) return;
+      await sendMessage({
+        type: "OPEN_SEARCH_RESULT_TAB",
+        url: result.url,
+        sessionId: result.sessionId,
+        windowId
+      });
+      destroy();
     }
+  }
+  async function openSessionFromSearchResult() {
+    const results = getSearchResults();
+    const result = results[getSelected()];
+    if (!result) return;
+    const sessions2 = getSessions();
+    const session = sessions2.find((s) => s.id === result.sessionId);
+    if (!session) return;
+    const urls = session.tabs.map((t) => t.url);
+    await sendMessage({ type: "OPEN_TABS_NEW_WINDOW", urls, sessionId: session.id });
+    destroy();
   }
   var init_tab_actions = __esm({
     "src/content/actions/tab-actions.ts"() {
@@ -1037,6 +1237,7 @@
       init_state();
       init_toast();
       init_confirm_modal();
+      init_prompt_modal();
       init_render();
       init_navigation();
     }
@@ -1140,8 +1341,10 @@
     if (key === "O") {
       if (view2 === "sessions") {
         void openSessionInNewWindow();
-      } else if (view2 === "tabs" || view2 === "search") {
+      } else if (view2 === "tabs") {
         void openTabInNewWindow();
+      } else if (view2 === "search") {
+        void openSessionFromSearchResult();
       }
       return;
     }
@@ -1211,6 +1414,11 @@
         break;
       case "g":
         break;
+      case "m":
+        if (view2 === "tabs" || view2 === "search") {
+          void moveTab();
+        }
+        break;
     }
   }
   async function handleNormalKey(key, _shiftKey) {
@@ -1252,7 +1460,9 @@
           setSelected(0);
           break;
         case "dd":
-          if (getView() === "tabs") {
+          if (getView() === "sessions") {
+            void deleteSessionAndCloseTabs();
+          } else if (getView() === "tabs" || getView() === "search") {
             void confirmDeleteTab();
           }
           break;
@@ -1564,6 +1774,15 @@
                 font-weight: 600;
             }
 
+            .open-badge {
+                font-size: 9px;
+                padding: 2px 6px;
+                background: #3b82f6;
+                color: white;
+                border-radius: 3px;
+                font-weight: 600;
+            }
+
             .tab-preview {
                 display: flex;
                 align-items: center;
@@ -1805,7 +2024,8 @@
                         <div class="help-item"><kbd>O</kbd> <span>Open in new window</span></div>
                         <div class="help-item"><kbd>l</kbd> <span>View session tabs</span></div>
                         <div class="help-item"><kbd>h</kbd> <span>Back to sessions</span></div>
-                        <div class="help-item"><kbd>D</kbd> <span>Delete session</span></div>
+                        <div class="help-item"><kbd>D</kbd> <span>Delete session and keep the Tabs open</span></div>
+                        <div class="help-item"><kbd>dd</kbd> <span>Delete and Deactivate session &amp; close tabs</span></div>
                         <div class="help-item"><kbd>d</kbd> <span>Deactivate &amp; close tabs</span></div>
                         <div class="help-item"><kbd>r</kbd> <span>Rename session</span></div>
                         <div class="help-item"><kbd>s</kbd> <span>Toggle sort</span></div>
@@ -1815,11 +2035,13 @@
                         <div class="help-item"><kbd>o</kbd> <span>Open tab</span></div>
                         <div class="help-item"><kbd>O</kbd> <span>Open in new window</span></div>
                         <div class="help-item"><kbd>dd</kbd> <span>Remove tab from session</span></div>
+                        <div class="help-item"><kbd>m</kbd> <span>Move tab to session</span></div>
                         <div class="help-item"><kbd>ff</kbd> <span>Search all tabs</span></div>
                     </div>
                     <div class="help-section">
                         <div class="help-section-title">Mode</div>
                         <div class="help-item"><kbd>i</kbd> <span>Insert mode (search)</span></div>
+                        <div class="help-item"><kbd>ff</kbd> <span>Search all tabs</span></div>
                         <div class="help-item"><kbd>Esc</kbd> <span>Normal mode / Close</span></div>
                         <div class="help-item"><kbd>?</kbd> <span>Toggle help</span></div>
                     </div>
@@ -1954,14 +2176,26 @@
     }
     const { showPrompt: showPrompt2 } = await Promise.resolve().then(() => (init_prompt_modal(), prompt_modal_exports));
     const { saveNewSession: saveNewSession2 } = await Promise.resolve().then(() => (init_session_actions(), session_actions_exports));
-    showPrompt2("Enter session name:", "", async (name) => {
-      if (!name || !name.trim()) {
-        const { showToast: showToast2 } = await Promise.resolve().then(() => (init_toast(), toast_exports));
-        showToast2("Session name cannot be empty", "error");
-        return;
-      }
-      await saveNewSession2(name.trim(), addAllTabs);
-    });
+    const { getSessions: getSessions2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+    function promptForName(promptMessage, defaultValue) {
+      showPrompt2(promptMessage, defaultValue, async (name) => {
+        if (!name || !name.trim()) {
+          const { showToast: showToast2 } = await Promise.resolve().then(() => (init_toast(), toast_exports));
+          showToast2("Session name cannot be empty", "error");
+          return;
+        }
+        const trimmed = name.trim();
+        const isDuplicate = getSessions2().some(
+          (s) => s.name.toLowerCase() === trimmed.toLowerCase()
+        );
+        if (isDuplicate) {
+          promptForName(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+          return;
+        }
+        await saveNewSession2(trimmed, addAllTabs);
+      });
+    }
+    promptForName("Enter session name:", "");
   }
   async function loadData() {
     const {
@@ -1969,6 +2203,7 @@
       setFiltered: setFiltered2,
       setCurrentWindowId: setCurrentWindowId2,
       setActiveSession: setActiveSession2,
+      setOpenSessionIds: setOpenSessionIds2,
       getSortBy: getSortBy2
     } = await Promise.resolve().then(() => (init_state(), state_exports));
     const { sendMessage: sendMessage2 } = await Promise.resolve().then(() => (init_messaging(), messaging_exports));
@@ -1976,12 +2211,16 @@
     try {
       const sessions2 = await sendMessage2({ type: "GET_SESSIONS" });
       const windowId = await sendMessage2({ type: "GET_CURRENT_WINDOW_ID" });
-      const activeSession2 = await sendMessage2({ type: "GET_ACTIVE_SESSION", windowId });
+      const [activeSession2, openSessionIds2] = await Promise.all([
+        sendMessage2({ type: "GET_ACTIVE_SESSION", windowId }),
+        sendMessage2({ type: "GET_OPEN_SESSION_IDS" })
+      ]);
       const sorted = sortSessions3(sessions2, getSortBy2());
       setSessions2(sorted);
       setFiltered2(sorted);
       setCurrentWindowId2(windowId);
       setActiveSession2(activeSession2);
+      setOpenSessionIds2(openSessionIds2);
     } catch (err) {
       console.error("tab-sessionizer: failed to load data", err);
       setSessions2([]);

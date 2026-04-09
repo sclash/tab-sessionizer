@@ -22,7 +22,6 @@ export function showPrompt(
 
   promptCallback = onSubmit;
   promptModal.classList.add('show');
-  if (inputEl) inputEl.focus();
 }
 
 export function executePrompt(): void {
@@ -36,8 +35,9 @@ export function executePrompt(): void {
   if (promptModal) promptModal.classList.remove('show');
 
   if (promptCallback) {
-    promptCallback(value);
-    promptCallback = null;
+    const cb = promptCallback;
+    promptCallback = null; // clear BEFORE calling so recursive showPrompt isn't overwritten
+    cb(value);
   }
 }
 

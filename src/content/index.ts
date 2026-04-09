@@ -29,12 +29,9 @@ async function handleToggleUI(
   const { getVisible, setVisible, setSelectSessionFor } = await import('./state.js');
 
   if (getVisible()) {
-    // Close the UI
-    const { destroyShadowRoot } = await import('./ui/shadow-root.js');
+    // Close the UI — destroy() handles shadow root teardown
     const { destroy } = await import('./actions/navigation.js');
     destroy();
-    destroyShadowRoot();
-    setVisible(false);
     return;
   }
 
@@ -49,9 +46,48 @@ async function handleToggleUI(
   const shadowRoot = createShadowRoot();
   shadowRoot.innerHTML = getTemplate();
 
+  // Wire up the search input for live filtering
+  const inputEl = shadowRoot.querySelector<HTMLInputElement>('.search-input');
+  if (inputEl) {
+    inputEl.addEventListener('input', () => {
+      import('./state.js').then(s => {
+        import('./data.js').then(d => {
+          import('./render.js').then(r => {
+            const q = inputEl.value;
+            const view = s.getView();
+            if (view === 'search') {
+              const results = d.searchAllTabs(q, s.getSessions());
+              s.setSearchResults(results);
+              s.setSelected(0);
+            } else if (view === 'tabs') {
+              const focusedSession = s.getFocusedSession();
+              const allTabs = focusedSession?.tabs ?? [];
+              if (q.trim()) {
+                const ql = q.toLowerCase();
+                s.setFilteredTabs(allTabs.filter(t =>
+                  t.title.toLowerCase().includes(ql) || t.url.toLowerCase().includes(ql)
+                ));
+              } else {
+                s.setFilteredTabs(null);
+              }
+              s.setSelected(0);
+            } else {
+              const filtered = d.filterSessions(s.getSessions(), q);
+              s.setFiltered(filtered);
+              s.setSelected(0);
+            }
+            r.render();
+          });
+        });
+      });
+    });
+  }
+
   const { render } = await import('./render.js');
   render();
 
+  const { createHiddenInput } = await import('./hidden-input.js');
+  createHiddenInput();
   setVisible(true);
 }
 
@@ -75,20 +111,33 @@ async function handlePromptNewSession(addAllTabs: boolean): Promise<void> {
 
   const { showPrompt } = await import('./ui/prompt-modal.js');
   const { saveNewSession } = await import('./actions/session-actions.js');
+  const { getSessions } = await import('./state.js');
 
-  showPrompt('Enter session name:', '', async (name) => {
-    if (!name || !name.trim()) {
-      const { showToast } = await import('./ui/toast.js');
-      showToast('Session name cannot be empty', 'error');
-      return;
-    }
-    await saveNewSession(name.trim(), addAllTabs);
-  });
+  function promptForName(promptMessage: string, defaultValue: string): void {
+    showPrompt(promptMessage, defaultValue, async (name) => {
+      if (!name || !name.trim()) {
+        const { showToast } = await import('./ui/toast.js');
+        showToast('Session name cannot be empty', 'error');
+        return;
+      }
+      const trimmed = name.trim();
+      const isDuplicate = getSessions().some(
+        s => s.name.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (isDuplicate) {
+        promptForName(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+        return;
+      }
+      await saveNewSession(trimmed, addAllTabs);
+    });
+  }
+
+  promptForName('Enter session name:', '');
 }
 
 async function loadData(): Promise<void> {
   const {
-    setSessions, setFiltered, setCurrentWindowId, setActiveSession, getSortBy,
+    setSessions, setFiltered, setCurrentWindowId, setActiveSession, setOpenSessionIds, getSortBy,
   } = await import('./state.js');
   const { sendMessage } = await import('./messaging.js');
   const { sortSessions } = await import('./data.js');
@@ -96,13 +145,17 @@ async function loadData(): Promise<void> {
   try {
     const sessions = await sendMessage({ type: 'GET_SESSIONS' });
     const windowId = await sendMessage({ type: 'GET_CURRENT_WINDOW_ID' });
-    const activeSession = await sendMessage({ type: 'GET_ACTIVE_SESSION', windowId });
+    const [activeSession, openSessionIds] = await Promise.all([
+      sendMessage({ type: 'GET_ACTIVE_SESSION', windowId }),
+      sendMessage({ type: 'GET_OPEN_SESSION_IDS' }),
+    ]);
 
     const sorted = sortSessions(sessions, getSortBy());
     setSessions(sorted);
     setFiltered(sorted);
     setCurrentWindowId(windowId);
     setActiveSession(activeSession);
+    setOpenSessionIds(openSessionIds);
   } catch (err) {
     console.error('tab-sessionizer: failed to load data', err);
     setSessions([]);

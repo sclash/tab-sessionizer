@@ -156,6 +156,15 @@ export function getStyles(): string {
                 font-weight: 600;
             }
 
+            .open-badge {
+                font-size: 9px;
+                padding: 2px 6px;
+                background: #3b82f6;
+                color: white;
+                border-radius: 3px;
+                font-weight: 600;
+            }
+
             .tab-preview {
                 display: flex;
                 align-items: center;
@@ -314,7 +323,7 @@ export function getStyles(): string {
                 padding: 4px 8px;
                 border-radius: 4px;
                 font-size: 12px;
-                font-family: system-ui
+                font-family: system-ui;
                 color: #e2e8f0;
                 min-width: 32px;
                 text-align: center;

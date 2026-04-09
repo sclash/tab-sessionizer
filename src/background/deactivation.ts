@@ -1,26 +1,17 @@
-import { getActiveSessionEntry, setActiveSessionEntry } from './active-sessions.js';
+import type { ActiveSessionEntry } from '../shared/types.js';
+import { getActiveSessions, saveActiveSessions } from './active-sessions.js';
 import { readSession } from './session-store.js';
 import { updateIndicator } from './indicator.js';
 
 /**
- * Checks if the active session in a window still has any open tabs.
- * If all session tabs are closed, deactivates the session for that window.
- *
- * Called on: tabs.onRemoved, tabs.onUpdated (URL change), tabs.onCreated (to detect navigation away)
+ * Checks all active sessions in a window. Deactivates any whose session tabs
+ * are no longer open. Called on tabs.onRemoved.
  */
 export async function checkAndDeactivateSession(windowId: number): Promise<void> {
-  const entry = await getActiveSessionEntry(windowId);
-  if (entry === null) return;
+  const allSessions = await getActiveSessions();
+  const entries = allSessions[windowId] ?? [];
+  if (entries.length === 0) return;
 
-  const session = await readSession(entry.sessionId);
-  if (session === null) {
-    // Session deleted from storage — clean up active mapping
-    await setActiveSessionEntry(windowId, null);
-    await updateIndicator(windowId);
-    return;
-  }
-
-  // Query all tabs in the window, filtering out privileged URLs (chrome://, chrome-extension://)
   const tabs = await chrome.tabs.query({ windowId });
   const openUrls = new Set(
     tabs
@@ -28,11 +19,24 @@ export async function checkAndDeactivateSession(windowId: number): Promise<void>
       .map(t => t.url as string)
   );
 
-  // Check if any session tab URL is still open
-  const anySessionTabOpen = session.tabs.some(t => openUrls.has(t.url));
+  const surviving: ActiveSessionEntry[] = [];
+  for (const entry of entries) {
+    const session = await readSession(entry.sessionId);
+    if (session !== null) {
+      const anyTabOpen = session.tabs.some(t => openUrls.has(t.url));
+      if (anyTabOpen) surviving.push(entry);
+      // If no tab open, session is deactivated (not added to surviving)
+    }
+    // If session deleted from storage, also drop entry (not added to surviving)
+  }
 
-  if (!anySessionTabOpen) {
-    await setActiveSessionEntry(windowId, null);
+  if (surviving.length !== entries.length) {
+    if (surviving.length === 0) {
+      delete allSessions[windowId];
+    } else {
+      allSessions[windowId] = surviving;
+    }
+    await saveActiveSessions(allSessions);
     await updateIndicator(windowId);
   }
 }

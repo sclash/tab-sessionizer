@@ -1,8 +1,15 @@
 import * as state from '../state.js';
 import { sortSessions, searchAllTabs } from '../data.js';
 import type { Session } from '../../shared/types.js';
-import { destroyShadowRoot } from '../ui/shadow-root.js';
+import { destroyShadowRoot, getShadowRoot } from '../ui/shadow-root.js';
 import { render } from '../render.js';
+import { removeHiddenInput } from '../hidden-input.js';
+
+function clearSearchInput(): void {
+  const root = getShadowRoot();
+  const input = root?.querySelector<HTMLInputElement>('.search-input');
+  if (input) input.value = '';
+}
 
 export function enterTabsView(session?: Session): void {
   const filtered = state.getFiltered() as Session[];
@@ -11,7 +18,9 @@ export function enterTabsView(session?: Session): void {
 
   state.setFocusedSession(s);
   state.setView('tabs');
+  state.setFilteredTabs(null);
   state.setSelected(0);
+  clearSearchInput();
   render();
 }
 
@@ -19,7 +28,9 @@ export function exitTabsView(): void {
   const previousSessionId = state.getFocusedSession()?.id;
   state.setView('sessions');
   state.setFocusedSession(null);
+  state.setFilteredTabs(null);
   state.setSelected(0);
+  clearSearchInput();
 
   if (previousSessionId) {
     const filtered = state.getFiltered() as Session[];
@@ -33,8 +44,10 @@ export function exitTabsView(): void {
 export function enterSearchView(): void {
   state.setView('search');
   state.setSelected(0);
+  state.setMode('insert');
+  clearSearchInput();
 
-  // Compute search results from all sessions with empty query to start
+  // Show all tabs initially (empty query)
   const results = searchAllTabs('', state.getSessions());
   state.setSearchResults(results);
 
@@ -46,6 +59,8 @@ export function exitSearchView(): void {
   state.setSearchResults([]);
   state.setFocusedSession(null);
   state.setSelected(0);
+  state.setMode('normal');
+  clearSearchInput();
   render();
 }
 
@@ -56,7 +71,9 @@ export function move(delta: number): void {
   if (view === 'sessions') {
     length = state.getFiltered().length;
   } else if (view === 'tabs') {
-    length = state.getFocusedSession()?.tabs.length ?? 0;
+    // Use filteredTabs count when a filter is active
+    const ft = state.getFilteredTabs();
+    length = ft !== null ? ft.length : (state.getFocusedSession()?.tabs.length ?? 0);
   } else {
     length = state.getSearchResults().length;
   }
@@ -71,12 +88,15 @@ export function move(delta: number): void {
 
 export function destroy(): void {
   destroyShadowRoot();
+  removeHiddenInput();
   state.setVisible(false);
   state.setSelected(0);
   state.setMode('normal');
   state.setView('sessions');
   state.setFocusedSession(null);
+  state.setFilteredTabs(null);
   state.setSelectSessionFor(null);
+  state.setMovingTab(null);
   state.setCommandBuffer('');
   state.setSearchResults([]);
 }

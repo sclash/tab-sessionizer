@@ -5,23 +5,29 @@ export type Request =
   | { type: 'GET_SESSIONS' }
   | { type: 'SAVE_SESSION'; session: Session }
   | { type: 'DELETE_SESSION'; sessionId: string }
-  | { type: 'CREATE_SESSION'; name: string; tabs?: SessionTab[] }
+  | { type: 'CREATE_SESSION'; name: string; tabs?: SessionTab[]; windowId?: number }
   | { type: 'GET_ACTIVE_SESSION'; windowId?: number }
   // Pass sessionId: null to clear the active session mapping without closing tabs.
   // Use DEACTIVATE_SESSION_AND_CLOSE_TABS to close session tabs AND clear the mapping.
   | { type: 'SET_ACTIVE_SESSION'; windowId?: number; sessionId: string | null }
   | { type: 'GET_CURRENT_WINDOW_ID' }
   | { type: 'GET_CURRENT_TAB' }
-  | { type: 'GET_ALL_WINDOW_TABS'; windowId?: number }
-  | { type: 'OPEN_TABS'; urls: string[]; windowId: number }
-  | { type: 'OPEN_TABS_NEW_WINDOW'; urls: string[] }
+  | { type: 'GET_ALL_WINDOW_TABS'; windowId?: number; excludeGrouped?: boolean }
+  | { type: 'OPEN_TABS'; urls: string[]; windowId: number; sessionId?: string }
+  | { type: 'OPEN_TABS_NEW_WINDOW'; urls: string[]; sessionId?: string }
   | { type: 'OPEN_TAB'; url: string; windowId: number }
   | { type: 'OPEN_TAB_NEW_WINDOW'; url: string }
   | { type: 'ADD_TAB_TO_SESSION'; sessionId: string; tab: SessionTab }
   | { type: 'ADD_TABS_TO_SESSION'; sessionId: string; tabs: SessionTab[] }
   | { type: 'REMOVE_TAB_FROM_SESSION'; sessionId: string; tabUrl: string }
   | { type: 'DEACTIVATE_SESSION_AND_CLOSE_TABS'; windowId?: number }
-  | { type: 'UPDATE_SESSION_INDICATOR'; windowId?: number };
+  | { type: 'DELETE_SESSION_AND_CLOSE_TABS'; sessionId: string }
+  | { type: 'UPDATE_SESSION_INDICATOR'; windowId?: number }
+  | { type: 'OPEN_SEARCH_RESULT_TAB'; url: string; sessionId: string; windowId: number }
+  | { type: 'MOVE_TAB_TO_SESSION'; tab: SessionTab; fromSessionId: string; toSessionId: string; windowId: number }
+  | { type: 'GET_OPEN_SESSION_IDS' }
+  | { type: 'DISABLE_VIMIUM' }
+  | { type: 'ENABLE_VIMIUM' };
 
 // ---- Per-request response types ----
 export interface ResponseMap {
@@ -42,7 +48,13 @@ export interface ResponseMap {
   ADD_TABS_TO_SESSION: { success: boolean; addedCount?: number; error?: string };
   REMOVE_TAB_FROM_SESSION: { success: boolean; error?: string };
   DEACTIVATE_SESSION_AND_CLOSE_TABS: { success: boolean; closedCount?: number; sessionName?: string; error?: string };
+  DELETE_SESSION_AND_CLOSE_TABS: { success: boolean; closedCount?: number; sessionName?: string; error?: string };
   UPDATE_SESSION_INDICATOR: { success: boolean };
+  OPEN_SEARCH_RESULT_TAB: { action: 'focused' | 'opened_in_session' | 'opened_whole_session'; sessionName: string };
+  MOVE_TAB_TO_SESSION: { success: boolean; action?: 'focused' | 'opened_in_group' | 'moved_only'; error?: string };
+  GET_OPEN_SESSION_IDS: string[];
+  DISABLE_VIMIUM: { success: boolean };
+  ENABLE_VIMIUM: { success: boolean };
 }
 
 export type ResponseFor<T extends Request['type']> = ResponseMap[T];

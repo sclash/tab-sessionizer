@@ -23,17 +23,19 @@ export function render(): void {
   const selected = state.getSelected();
   const activeSession = state.getActiveSession();
   const activeSessionId = activeSession?.id ?? null;
+  const openSessionIds = state.getOpenSessionIds();
 
   if (view === 'sessions') {
     const filtered = state.getFiltered();
-    buildSessionListItems(ul, filtered, selected, activeSessionId, (i) => {
+    buildSessionListItems(ul, filtered, selected, activeSessionId, openSessionIds, (i) => {
       state.setSelected(i);
       render();
     });
     updateHeaderTitle('Sessions');
   } else if (view === 'tabs') {
     const focusedSession = state.getFocusedSession();
-    const tabs = (focusedSession?.tabs ?? []) as import('../shared/types.js').SessionTab[];
+    // Use filteredTabs when a search is active, otherwise show all tabs
+    const tabs = (state.getFilteredTabs() ?? focusedSession?.tabs ?? []) as import('../shared/types.js').SessionTab[];
     buildTabListItems(ul, tabs, selected, 'tabs', (i) => {
       state.setSelected(i);
       render();

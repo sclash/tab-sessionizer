@@ -28,7 +28,7 @@ export interface ActiveSessionEntry {
   groupId?: number;             // chrome tabGroups id; absent if user ungrouped
 }
 
-export type ActiveSessions = Record<number, ActiveSessionEntry>;
+export type ActiveSessions = Record<number, ActiveSessionEntry[]>;
 
 export interface SearchResult extends SessionTab {
   readonly sessionId: string;

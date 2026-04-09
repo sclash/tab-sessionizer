@@ -19,7 +19,8 @@ export function getTemplate(): string {
                         <div class="help-item"><kbd>O</kbd> <span>Open in new window</span></div>
                         <div class="help-item"><kbd>l</kbd> <span>View session tabs</span></div>
                         <div class="help-item"><kbd>h</kbd> <span>Back to sessions</span></div>
-                        <div class="help-item"><kbd>D</kbd> <span>Delete session</span></div>
+                        <div class="help-item"><kbd>D</kbd> <span>Delete session and keep the Tabs open</span></div>
+                        <div class="help-item"><kbd>dd</kbd> <span>Delete and Deactivate session &amp; close tabs</span></div>
                         <div class="help-item"><kbd>d</kbd> <span>Deactivate &amp; close tabs</span></div>
                         <div class="help-item"><kbd>r</kbd> <span>Rename session</span></div>
                         <div class="help-item"><kbd>s</kbd> <span>Toggle sort</span></div>
@@ -29,11 +30,13 @@ export function getTemplate(): string {
                         <div class="help-item"><kbd>o</kbd> <span>Open tab</span></div>
                         <div class="help-item"><kbd>O</kbd> <span>Open in new window</span></div>
                         <div class="help-item"><kbd>dd</kbd> <span>Remove tab from session</span></div>
+                        <div class="help-item"><kbd>m</kbd> <span>Move tab to session</span></div>
                         <div class="help-item"><kbd>ff</kbd> <span>Search all tabs</span></div>
                     </div>
                     <div class="help-section">
                         <div class="help-section-title">Mode</div>
                         <div class="help-item"><kbd>i</kbd> <span>Insert mode (search)</span></div>
+                        <div class="help-item"><kbd>ff</kbd> <span>Search all tabs</span></div>
                         <div class="help-item"><kbd>Esc</kbd> <span>Normal mode / Close</span></div>
                         <div class="help-item"><kbd>?</kbd> <span>Toggle help</span></div>
                     </div>
@@ -62,7 +65,7 @@ export function getTemplate(): string {
                             <span class="mode-indicator">NORMAL</span>
                         </div>
                     </div>
-                    <input placeholder="Search\u2026 (? for help, i for insert mode)" />
+                    <input class="search-input" placeholder="Search\u2026 (? for help, i for insert mode)" />
                     <ul></ul>
                     <div class="toast">
                         <span class="icon"></span>

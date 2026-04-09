@@ -5,21 +5,8 @@ import { showConfirm } from '../ui/confirm-modal.js';
 import { showPrompt } from '../ui/prompt-modal.js';
 import { sortSessions } from '../data.js';
 import type { Session } from '../../shared/types.js';
-import { destroyShadowRoot } from '../ui/shadow-root.js';
 import { render } from '../render.js';
-
-// ---- helpers ----
-
-function closeUI(): void {
-  destroyShadowRoot();
-  state.setVisible(false);
-  state.setSelected(0);
-  state.setMode('normal');
-  state.setView('sessions');
-  state.setFocusedSession(null);
-  state.setSelectSessionFor(null);
-  state.setCommandBuffer('');
-}
+import { destroy } from './navigation.js';
 
 // ---- exports ----
 
@@ -36,15 +23,10 @@ export async function openSessionInCurrentWindow(session?: Session): Promise<voi
   if (windowId === null) return;
 
   const urls = s.tabs.map(t => t.url);
-  await sendMessage({ type: 'OPEN_TABS', urls, windowId });
-
-  await sendMessage({ type: 'SET_ACTIVE_SESSION', windowId, sessionId: s.id });
-
-  s.lastUsed = Date.now();
-  await sendMessage({ type: 'SAVE_SESSION', session: s });
+  await sendMessage({ type: 'OPEN_TABS', urls, windowId, sessionId: s.id });
 
   showToast(`Opened "${s.name}"`, 'success');
-  closeUI();
+  destroy();
 }
 
 export async function openSessionInNewWindow(session?: Session): Promise<void> {
@@ -53,21 +35,14 @@ export async function openSessionInNewWindow(session?: Session): Promise<void> {
   if (!s) return;
 
   const urls = s.tabs.map(t => t.url);
-  const result = await sendMessage({ type: 'OPEN_TABS_NEW_WINDOW', urls });
+  const result = await sendMessage({ type: 'OPEN_TABS_NEW_WINDOW', urls, sessionId: s.id });
 
   if (result.success && result.windowId !== undefined) {
-    await sendMessage({
-      type: 'SET_ACTIVE_SESSION',
-      windowId: result.windowId,
-      sessionId: s.id,
-    });
-
     s.lastUsed = Date.now();
     await sendMessage({ type: 'SAVE_SESSION', session: s });
-
     showToast(`Opened "${s.name}" in new window`, 'success');
   }
-  closeUI();
+  destroy();
 }
 
 export async function deactivateSessionAndCloseTabs(): Promise<void> {
@@ -120,23 +95,59 @@ export async function confirmDeleteSession(session?: Session): Promise<void> {
   });
 }
 
-export async function renameSession(session?: Session): Promise<void> {
+export async function deleteSessionAndCloseTabs(session?: Session): Promise<void> {
   const filtered = state.getFiltered();
   const s = session ?? filtered[state.getSelected()];
   if (!s) return;
 
-  showPrompt(`Rename "${s.name}" to:`, s.name, async (newName) => {
-    if (!newName || !newName.trim()) {
-      showToast('Name cannot be empty', 'error');
-      return;
+  showConfirm(`Delete "${s.name}" and close all its tabs?`, async () => {
+    const result = await sendMessage({ type: 'DELETE_SESSION_AND_CLOSE_TABS', sessionId: s.id });
+    if (result.success) {
+      showToast(
+        `Deleted "${result.sessionName ?? s.name}" and closed ${result.closedCount ?? 0} tab(s)`,
+        'success',
+      );
+    } else {
+      showToast(result.error ?? 'Failed', 'error');
     }
-
-    s.name = newName.trim();
-    await sendMessage({ type: 'SAVE_SESSION', session: s });
-    showToast(`Renamed to "${newName.trim()}"`, 'success');
     await reloadSessions();
+    const newFiltered = state.getFiltered();
+    if (state.getSelected() >= newFiltered.length) {
+      state.setSelected(Math.max(0, newFiltered.length - 1));
+    }
     render();
   });
+}
+
+export async function renameSession(session?: Session): Promise<void> {
+  const filtered = state.getFiltered();
+  const maybeS = session ?? filtered[state.getSelected()];
+  if (!maybeS) return;
+  const s: Session = maybeS;
+
+  function promptRename(promptMessage: string, defaultValue: string): void {
+    showPrompt(promptMessage, defaultValue, async (newName) => {
+      if (!newName || !newName.trim()) {
+        showToast('Name cannot be empty', 'error');
+        return;
+      }
+      const trimmed = newName.trim();
+      const isDuplicate = state.getSessions().some(
+        other => other.id !== s.id && other.name.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (isDuplicate) {
+        promptRename(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+        return;
+      }
+      s.name = trimmed;
+      await sendMessage({ type: 'SAVE_SESSION', session: s });
+      showToast(`Renamed to "${trimmed}"`, 'success');
+      await reloadSessions();
+      render();
+    });
+  }
+
+  promptRename(`Rename "${s.name}" to:`, s.name);
 }
 
 export async function saveNewSession(name: string, addAllTabs: boolean): Promise<void> {
@@ -144,7 +155,8 @@ export async function saveNewSession(name: string, addAllTabs: boolean): Promise
 
   let tabs: import('../../shared/types.js').SessionTab[] = [];
   if (addAllTabs && windowId !== null) {
-    tabs = await sendMessage({ type: 'GET_ALL_WINDOW_TABS', windowId });
+    // Exclude tabs already in any active session's Chrome group
+    tabs = await sendMessage({ type: 'GET_ALL_WINDOW_TABS', windowId, excludeGrouped: true });
   } else if (!addAllTabs) {
     const tab = await sendMessage({ type: 'GET_CURRENT_TAB' });
     if (tab) tabs = [tab];
@@ -154,6 +166,7 @@ export async function saveNewSession(name: string, addAllTabs: boolean): Promise
     type: 'CREATE_SESSION',
     name: name.trim(),
     tabs,
+    ...(windowId !== null ? { windowId } : {}),
   });
 
   if (result.success) {

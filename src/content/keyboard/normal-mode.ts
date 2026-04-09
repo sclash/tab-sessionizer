@@ -3,11 +3,11 @@ import {
 } from '../state.js';
 import {
   openSession, openSessionInNewWindow, confirmDeleteSession,
-  renameSession, deactivateSessionAndCloseTabs, toggleSort,
+  deleteSessionAndCloseTabs, renameSession, deactivateSessionAndCloseTabs, toggleSort,
 } from '../actions/session-actions.js';
 import {
   openTabInCurrentWindow, openTabInNewWindow,
-  confirmDeleteTab, handleEnter,
+  confirmDeleteTab, handleEnter, openSessionFromSearchResult, moveTab,
 } from '../actions/tab-actions.js';
 import {
   enterTabsView, exitTabsView, enterSearchView, exitSearchView,
@@ -17,7 +17,6 @@ import { toggleHelp, isHelpVisible } from '../ui/help-modal.js';
 import { isConfirmVisible, executeConfirm, cancelConfirm } from '../ui/confirm-modal.js';
 import { isPromptVisible, executePrompt, cancelPrompt } from '../ui/prompt-modal.js';
 import { updateModeBadge } from '../ui/indicators.js';
-import { getShadowRoot } from '../ui/shadow-root.js';
 import { feed, timeout, type BufferState } from './command-buffer.js';
 
 let bufferState: BufferState = { buffer: '', pendingKey: null };
@@ -52,8 +51,10 @@ function executeSingleKey(key: string): void {
   if (key === 'O') {
     if (view === 'sessions') {
       void openSessionInNewWindow();
-    } else if (view === 'tabs' || view === 'search') {
+    } else if (view === 'tabs') {
       void openTabInNewWindow();
+    } else if (view === 'search') {
+      void openSessionFromSearchResult();
     }
     return;
   }
@@ -81,12 +82,6 @@ function executeSingleKey(key: string): void {
     case 'i':
       setMode('insert');
       updateModeBadge('insert');
-      // Focus the real input
-      {
-        const root = getShadowRoot();
-        const input = root?.querySelector<HTMLInputElement>('.search-input');
-        if (input) input.focus();
-      }
       break;
     case 'escape':
       if (view === 'search') {
@@ -133,6 +128,11 @@ function executeSingleKey(key: string): void {
       break;
     case 'g':
       // lowercase 'g' handled by command buffer for 'gg'
+      break;
+    case 'm':
+      if (view === 'tabs' || view === 'search') {
+        void moveTab();
+      }
       break;
   }
 }
@@ -191,7 +191,9 @@ export async function handleNormalKey(key: string, _shiftKey: boolean): Promise<
         setSelected(0);
         break;
       case 'dd':
-        if (getView() === 'tabs') {
+        if (getView() === 'sessions') {
+          void deleteSessionAndCloseTabs();
+        } else if (getView() === 'tabs' || getView() === 'search') {
           void confirmDeleteTab();
         }
         break;
