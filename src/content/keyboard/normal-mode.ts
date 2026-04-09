@@ -44,10 +44,6 @@ function executeSingleKey(key: string): void {
   const filtered = getFiltered();
 
   // Case-sensitive uppercase keys
-  if (key === 'G') {
-    setSelected(Math.max(0, filtered.length - 1));
-    return;
-  }
   if (key === 'O') {
     if (view === 'sessions') {
       void openSessionInNewWindow();
@@ -125,9 +121,6 @@ function executeSingleKey(key: string): void {
       if (key === 'd' && view === 'sessions') {
         void deactivateSessionAndCloseTabs();
       }
-      break;
-    case 'g':
-      // lowercase 'g' handled by command buffer for 'gg'
       break;
     case 'm':
       if (view === 'tabs' || view === 'search') {

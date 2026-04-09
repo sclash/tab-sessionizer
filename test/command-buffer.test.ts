@@ -4,19 +4,6 @@ import { feed, timeout, type BufferState } from '../src/content/keyboard/command
 const emptyState: BufferState = { buffer: '', pendingKey: null };
 
 describe('command-buffer feed()', () => {
-  it('returns none for first g key', () => {
-    const { next, result } = feed(emptyState, 'g');
-    expect(result.kind).toBe('none');
-    expect(next.buffer).toBe('g');
-  });
-
-  it('fires "gg" command after two g keys', () => {
-    const { next: s1 } = feed(emptyState, 'g');
-    const { result, next: s2 } = feed(s1, 'g');
-    expect(result.kind).toBe('command');
-    if (result.kind === 'command') expect(result.name).toBe('gg');
-    expect(s2.buffer).toBe('');
-  });
 
   it('fires "dd" command after two d keys', () => {
     const { next: s1 } = feed(emptyState, 'd');
@@ -32,26 +19,10 @@ describe('command-buffer feed()', () => {
     if (result.kind === 'command') expect(result.name).toBe('ff');
   });
 
-  it('clears buffer when g is followed by a different key', () => {
-    const { next: s1 } = feed(emptyState, 'g');
-    const { result, next: s2 } = feed(s1, 'j');
-    expect(result.kind).toBe('none');
-    expect(s2.buffer).toBe('');
-  });
-
   it('does not fire dd when d is followed by a different key', () => {
     const { next: s1 } = feed(emptyState, 'd');
     const { result, next: s2 } = feed(s1, 'j');
     expect(result.kind).toBe('none');
     expect(s2.buffer).toBe('');
-  });
-});
-
-describe('command-buffer timeout()', () => {
-  it('clears the buffer on timeout', () => {
-    const { next: s1 } = feed(emptyState, 'g');
-    const cleared = timeout(s1);
-    expect(cleared.buffer).toBe('');
-    expect(cleared.pendingKey).toBeNull();
   });
 });

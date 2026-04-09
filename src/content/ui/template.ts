@@ -10,8 +10,6 @@ export function getTemplate(): string {
                         <div class="help-section-title">Navigation</div>
                         <div class="help-item"><kbd>j</kbd> <span>Move down</span></div>
                         <div class="help-item"><kbd>k</kbd> <span>Move up</span></div>
-                        <div class="help-item"><kbd>gg</kbd> <span>Go to top</span></div>
-                        <div class="help-item"><kbd>G</kbd> <span>Go to bottom</span></div>
                     </div>
                     <div class="help-section">
                         <div class="help-section-title">Sessions</div>

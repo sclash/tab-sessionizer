@@ -1309,7 +1309,6 @@
     "src/content/keyboard/command-buffer.ts"() {
       "use strict";
       DOUBLE_KEY_COMMANDS = {
-        g: "gg",
         d: "dd",
         f: "ff"
       };
@@ -1334,10 +1333,6 @@
   function executeSingleKey(key) {
     const view2 = getView();
     const filtered2 = getFiltered();
-    if (key === "G") {
-      setSelected(Math.max(0, filtered2.length - 1));
-      return;
-    }
     if (key === "O") {
       if (view2 === "sessions") {
         void openSessionInNewWindow();
@@ -1411,8 +1406,6 @@
         if (key === "d" && view2 === "sessions") {
           void deactivateSessionAndCloseTabs();
         }
-        break;
-      case "g":
         break;
       case "m":
         if (view2 === "tabs" || view2 === "search") {
