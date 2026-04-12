@@ -42,21 +42,16 @@ export function registerCommands(): void {
 					break;
 
 				case 'clean-exit': {
-					// Handle directly in background — no need to round-trip through content script
-					const allTabs = await chrome.tabs.query({});
-					const groupedIds = allTabs
+					const windowId = tab.windowId;
+					const windowTabs = await chrome.tabs.query({ windowId });
+					const groupedIds = windowTabs
 						.filter(t => typeof t.groupId === 'number' && t.groupId !== -1)
 						.map(t => t.id)
 						.filter((id): id is number => id !== undefined);
 					if (groupedIds.length > 0) {
 						try { await chrome.tabs.ungroup(groupedIds as [number, ...number[]]); } catch { /* ignore */ }
 					}
-					const allWindows = await chrome.windows.getAll();
-					for (const w of allWindows) {
-						if (w.id !== undefined) {
-							try { await chrome.windows.remove(w.id); } catch { /* ignore */ }
-						}
-					}
+					try { await chrome.windows.remove(windowId); } catch { /* ignore */ }
 					break;
 				}
 

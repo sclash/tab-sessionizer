@@ -673,21 +673,17 @@ async function handleMessage(
 		}
 
 		case 'CLEAN_EXIT': {
-			// Ungroup all tabs in all windows, then close all windows
-			const allTabs = await chrome.tabs.query({});
-			const groupedIds = allTabs
+			const windowId = sender.tab?.windowId;
+			if (windowId === undefined) return { success: false };
+			const windowTabs = await chrome.tabs.query({ windowId });
+			const groupedIds = windowTabs
 				.filter(t => typeof t.groupId === 'number' && t.groupId !== -1)
 				.map(t => t.id)
 				.filter((id): id is number => id !== undefined);
 			if (groupedIds.length > 0) {
 				try { await chrome.tabs.ungroup(groupedIds as [number, ...number[]]); } catch { /* ignore */ }
 			}
-			const allWindows = await chrome.windows.getAll();
-			for (const w of allWindows) {
-				if (w.id !== undefined) {
-					try { await chrome.windows.remove(w.id); } catch { /* ignore */ }
-				}
-			}
+			try { await chrome.windows.remove(windowId); } catch { /* ignore */ }
 			return { success: true };
 		}
 

@@ -396,22 +396,18 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
             sendToTab(tabId, { type: "PROMPT_NEW_SESSION", addAllTabs: true });
             break;
           case "clean-exit": {
-            const allTabs = await chrome.tabs.query({});
-            const groupedIds = allTabs.filter((t) => typeof t.groupId === "number" && t.groupId !== -1).map((t) => t.id).filter((id) => id !== void 0);
+            const windowId = tab.windowId;
+            const windowTabs = await chrome.tabs.query({ windowId });
+            const groupedIds = windowTabs.filter((t) => typeof t.groupId === "number" && t.groupId !== -1).map((t) => t.id).filter((id) => id !== void 0);
             if (groupedIds.length > 0) {
               try {
                 await chrome.tabs.ungroup(groupedIds);
               } catch {
               }
             }
-            const allWindows = await chrome.windows.getAll();
-            for (const w of allWindows) {
-              if (w.id !== void 0) {
-                try {
-                  await chrome.windows.remove(w.id);
-                } catch {
-                }
-              }
+            try {
+              await chrome.windows.remove(windowId);
+            } catch {
             }
             break;
           }
@@ -1090,22 +1086,19 @@ Session: ${session.name} (${session.tabs.length} tabs)`;
         return { success: true };
       }
       case "CLEAN_EXIT": {
-        const allTabs = await chrome.tabs.query({});
-        const groupedIds = allTabs.filter((t) => typeof t.groupId === "number" && t.groupId !== -1).map((t) => t.id).filter((id) => id !== void 0);
+        const windowId = sender.tab?.windowId;
+        if (windowId === void 0) return { success: false };
+        const windowTabs = await chrome.tabs.query({ windowId });
+        const groupedIds = windowTabs.filter((t) => typeof t.groupId === "number" && t.groupId !== -1).map((t) => t.id).filter((id) => id !== void 0);
         if (groupedIds.length > 0) {
           try {
             await chrome.tabs.ungroup(groupedIds);
           } catch {
           }
         }
-        const allWindows = await chrome.windows.getAll();
-        for (const w of allWindows) {
-          if (w.id !== void 0) {
-            try {
-              await chrome.windows.remove(w.id);
-            } catch {
-            }
-          }
+        try {
+          await chrome.windows.remove(windowId);
+        } catch {
         }
         return { success: true };
       }
