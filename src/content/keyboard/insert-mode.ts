@@ -20,7 +20,7 @@ export function deactivateInsertMode(): void {
 
 function updateCaretBlock(text: string): void {
   const root = getShadowRoot();
-  const pre = root?.querySelector<HTMLPreElement>('pre.caret-block');
+  const pre = root?.querySelector<HTMLPreElement>('.palette pre.caret-block');
   if (!pre) return;
   // Show text before cursor + block cursor span (cursor always at end)
   const textNode = document.createTextNode(text);

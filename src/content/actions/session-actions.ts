@@ -84,6 +84,9 @@ export async function confirmDeleteSession(session?: Session): Promise<void> {
   showConfirm(`Delete session "${s.name}"?`, async () => {
     await sendMessage({ type: 'DELETE_SESSION', sessionId: s.id });
     showToast(`Deleted "${s.name}"`, 'success');
+    if (state.getActiveSession()?.id === s.id) {
+      state.setActiveSession(null);
+    }
     await reloadSessions();
 
     // Clamp selection

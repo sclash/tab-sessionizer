@@ -1004,7 +1004,7 @@
   }
   function updateCaretBlock(text) {
     const root = getShadowRoot();
-    const pre = root?.querySelector("pre.caret-block");
+    const pre = root?.querySelector(".palette pre.caret-block");
     if (!pre) return;
     const textNode = document.createTextNode(text);
     const span = document.createElement("span");
@@ -1237,6 +1237,9 @@
     showConfirm(`Delete session "${s.name}"?`, async () => {
       await sendMessage({ type: "DELETE_SESSION", sessionId: s.id });
       showToast(`Deleted "${s.name}"`, "success");
+      if (getActiveSession()?.id === s.id) {
+        setActiveSession(null);
+      }
       await reloadSessions();
       const newFiltered = getFiltered();
       if (getSelected() >= newFiltered.length) {
