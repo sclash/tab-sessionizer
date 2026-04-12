@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
-	"name": "Tab Sessionizer v1",
-	"version": "1.1",
+	"name": "Tab Sessionizer",
+	"version": "1.0",
 	"description": "Create and manage browser sessions with keyboard-driven UI",
 	"background": {
 		"service_worker": "background.js"

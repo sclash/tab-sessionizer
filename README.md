@@ -1,4 +1,4 @@
-# Tab Sessionizer
+# Tab Sessionizer - Chrome Extension
 
 ## Build
 
@@ -39,13 +39,11 @@ Sessions is in Sync with the Googl Acccount
 - `?` in `normal` mode to display shortocuts commands
 
 - `Alt+N` Add all tab to New session
-- `Alt+A` Add all tab to current session
 - `Alt+T` Add current tab to new session
 - `Alt+Y` Add current tab to current session
+- `Ctrl+Shift+Q` Deactivate all sessions in the window and close it
 
 ## Note
 
 Some of the keybindings might conflict with some of other extensions asuch as [vimium](https://chromewebstore.google.com/detail/vimium/dbepggeogbaibhgnhhndojpepiihcmeb) 
 - In `chrome` the `vimium` is handled specifically as it is another extension that I use
-
-
