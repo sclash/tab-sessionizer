@@ -1,5 +1,11 @@
 # Tab Sessionizer - Chrome Extension
 
+
+
+https://github.com/user-attachments/assets/70f5dce8-c7a3-44b8-88f5-a6ac29f4a5b7
+
+
+
 ## Build
 
 Install dependencies:
