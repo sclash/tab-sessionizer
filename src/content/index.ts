@@ -46,6 +46,15 @@ async function handleToggleUI(
 
 	await loadData();
 
+	// If Alt+T is pressed with no sessions, skip the list and prompt for a new session name
+	if (selectSessionFor === 'addCurrentTab') {
+		const { getSessions } = await import('./state.js');
+		if (getSessions().length === 0) {
+			await promptNewSessionForCurrentTab();
+			return;
+		}
+	}
+
 	const { createShadowRoot } = await import('./ui/shadow-root.js');
 	const { getTemplate } = await import('./ui/template.js');
 
@@ -135,6 +144,46 @@ async function handlePromptNewSession(addAllTabs: boolean): Promise<void> {
 				return;
 			}
 			await saveNewSession(trimmed, addAllTabs);
+		});
+	}
+
+	promptForName('Enter session name:', '');
+}
+
+export async function promptNewSessionForCurrentTab(): Promise<void> {
+	const { getVisible, setVisible } = await import('./state.js');
+	if (!getVisible()) {
+		const { createShadowRoot } = await import('./ui/shadow-root.js');
+		const { getTemplate } = await import('./ui/template.js');
+		const shadowRoot = createShadowRoot();
+		shadowRoot.innerHTML = getTemplate();
+		const { render } = await import('./render.js');
+		render();
+		const { createHiddenInput } = await import('./hidden-input.js');
+		createHiddenInput();
+		setVisible(true);
+	}
+
+	const { showPrompt } = await import('./ui/prompt-modal.js');
+	const { saveNewSession } = await import('./actions/session-actions.js');
+	const { getSessions } = await import('./state.js');
+	const { destroy } = await import('./actions/navigation.js');
+
+	function promptForName(promptMessage: string, defaultValue: string): void {
+		showPrompt(promptMessage, defaultValue, async (name) => {
+			if (!name || !name.trim()) {
+				const { showToast } = await import('./ui/toast.js');
+				showToast('Session name cannot be empty', 'error');
+				return;
+			}
+			const trimmed = name.trim();
+			const isDuplicate = getSessions().some(s => s.name.toLowerCase() === trimmed.toLowerCase());
+			if (isDuplicate) {
+				promptForName(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+				return;
+			}
+			await saveNewSession(trimmed, false);
+			destroy();
 		});
 	}
 

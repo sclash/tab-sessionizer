@@ -1529,6 +1529,11 @@
           void moveTab();
         }
         break;
+      case "n":
+        if (view2 === "sessions" && getSelectSessionFor() === "addCurrentTab") {
+          void promptNewSessionForCurrentTab();
+        }
+        break;
     }
   }
   async function handleNormalKey(key, _shiftKey) {
@@ -1603,6 +1608,7 @@
       init_prompt_modal();
       init_indicators();
       init_insert_mode();
+      init_content();
       init_command_buffer();
       bufferState = { buffer: "", pendingKey: null };
       commandTimeout = null;
@@ -2203,25 +2209,6 @@
   });
 
   // src/content/index.ts
-  var _win = window;
-  if (typeof _win.__TAB_SESSIONIZER_LOADED__ === "undefined") {
-    _win.__TAB_SESSIONIZER_LOADED__ = true;
-    Promise.resolve().then(() => (init_handler(), handler_exports)).then((m) => m.registerKeyboardHandler());
-    Promise.resolve().then(() => (init_messaging(), messaging_exports)).then((m) => m.registerPushListener());
-    Promise.resolve().then(() => (init_messaging(), messaging_exports)).then((m) => {
-      m.onPush((push) => {
-        if (push.type === "TOGGLE_UI") {
-          void handleToggleUI(push.selectSessionFor ?? null);
-        } else if (push.type === "CLEAN_EXIT") {
-          void cleanExit();
-        } else if (push.type === "PROMPT_NEW_SESSION") {
-          void handlePromptNewSession(push.addAllTabs ?? false);
-        } else if (push.type === "SHOW_TOAST") {
-          Promise.resolve().then(() => (init_toast(), toast_exports)).then((t) => t.showToast(push.message, push.toastType));
-        }
-      });
-    });
-  }
   async function cleanExit() {
     const { sendMessage: sendMessage2 } = await Promise.resolve().then(() => (init_messaging(), messaging_exports));
     await sendMessage2({ type: "CLEAN_EXIT" });
@@ -2235,6 +2222,13 @@
     }
     setSelectSessionFor2(selectSessionFor2);
     await loadData();
+    if (selectSessionFor2 === "addCurrentTab") {
+      const { getSessions: getSessions2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+      if (getSessions2().length === 0) {
+        await promptNewSessionForCurrentTab();
+        return;
+      }
+    }
     const { createShadowRoot: createShadowRoot2 } = await Promise.resolve().then(() => (init_shadow_root(), shadow_root_exports));
     const { getTemplate: getTemplate2 } = await Promise.resolve().then(() => (init_template(), template_exports));
     const shadowRoot2 = createShadowRoot2();
@@ -2315,6 +2309,42 @@
     }
     promptForName("Enter session name:", "");
   }
+  async function promptNewSessionForCurrentTab() {
+    const { getVisible: getVisible2, setVisible: setVisible2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+    if (!getVisible2()) {
+      const { createShadowRoot: createShadowRoot2 } = await Promise.resolve().then(() => (init_shadow_root(), shadow_root_exports));
+      const { getTemplate: getTemplate2 } = await Promise.resolve().then(() => (init_template(), template_exports));
+      const shadowRoot2 = createShadowRoot2();
+      shadowRoot2.innerHTML = getTemplate2();
+      const { render: render2 } = await Promise.resolve().then(() => (init_render(), render_exports));
+      render2();
+      const { createHiddenInput: createHiddenInput2 } = await Promise.resolve().then(() => (init_hidden_input(), hidden_input_exports));
+      createHiddenInput2();
+      setVisible2(true);
+    }
+    const { showPrompt: showPrompt2 } = await Promise.resolve().then(() => (init_prompt_modal(), prompt_modal_exports));
+    const { saveNewSession: saveNewSession2 } = await Promise.resolve().then(() => (init_session_actions(), session_actions_exports));
+    const { getSessions: getSessions2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+    const { destroy: destroy2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));
+    function promptForName(promptMessage, defaultValue) {
+      showPrompt2(promptMessage, defaultValue, async (name) => {
+        if (!name || !name.trim()) {
+          const { showToast: showToast2 } = await Promise.resolve().then(() => (init_toast(), toast_exports));
+          showToast2("Session name cannot be empty", "error");
+          return;
+        }
+        const trimmed = name.trim();
+        const isDuplicate = getSessions2().some((s) => s.name.toLowerCase() === trimmed.toLowerCase());
+        if (isDuplicate) {
+          promptForName(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+          return;
+        }
+        await saveNewSession2(trimmed, false);
+        destroy2();
+      });
+    }
+    promptForName("Enter session name:", "");
+  }
   async function loadData() {
     const {
       setSessions: setSessions2,
@@ -2345,5 +2375,30 @@
       setFiltered2([]);
     }
   }
+  var _win;
+  var init_content = __esm({
+    "src/content/index.ts"() {
+      _win = window;
+      if (typeof _win.__TAB_SESSIONIZER_LOADED__ === "undefined") {
+        _win.__TAB_SESSIONIZER_LOADED__ = true;
+        Promise.resolve().then(() => (init_handler(), handler_exports)).then((m) => m.registerKeyboardHandler());
+        Promise.resolve().then(() => (init_messaging(), messaging_exports)).then((m) => m.registerPushListener());
+        Promise.resolve().then(() => (init_messaging(), messaging_exports)).then((m) => {
+          m.onPush((push) => {
+            if (push.type === "TOGGLE_UI") {
+              void handleToggleUI(push.selectSessionFor ?? null);
+            } else if (push.type === "CLEAN_EXIT") {
+              void cleanExit();
+            } else if (push.type === "PROMPT_NEW_SESSION") {
+              void handlePromptNewSession(push.addAllTabs ?? false);
+            } else if (push.type === "SHOW_TOAST") {
+              Promise.resolve().then(() => (init_toast(), toast_exports)).then((t) => t.showToast(push.message, push.toastType));
+            }
+          });
+        });
+      }
+    }
+  });
+  init_content();
 })();
 //# sourceMappingURL=content.js.map

@@ -1,5 +1,5 @@
 import {
-  getView, getFiltered, getSelected, setSelected, setMode,
+  getView, getFiltered, getSelected, setSelected, setMode, getSelectSessionFor,
 } from '../state.js';
 import {
   openSession, openSessionInNewWindow, confirmDeleteSession,
@@ -18,6 +18,7 @@ import { isConfirmVisible, executeConfirm, cancelConfirm } from '../ui/confirm-m
 import { isPromptVisible, executePrompt, cancelPrompt } from '../ui/prompt-modal.js';
 import { updateModeBadge } from '../ui/indicators.js';
 import { activateInsertMode } from './insert-mode.js';
+import { promptNewSessionForCurrentTab } from '../index.js';
 import { feed, timeout, type BufferState } from './command-buffer.js';
 
 let bufferState: BufferState = { buffer: '', pendingKey: null };
@@ -127,6 +128,11 @@ function executeSingleKey(key: string): void {
     case 'm':
       if (view === 'tabs' || view === 'search') {
         void moveTab();
+      }
+      break;
+    case 'n':
+      if (view === 'sessions' && getSelectSessionFor() === 'addCurrentTab') {
+        void promptNewSessionForCurrentTab();
       }
       break;
   }
