@@ -172,6 +172,15 @@ export async function saveNewSession(name: string, addAllTabs: boolean): Promise
   if (result.success) {
     showToast(`Created session "${name.trim()}"`, 'success');
     await reloadSessions();
+    // Refresh active session and open IDs so the UI reflects the newly activated session
+    if (windowId !== null) {
+      const [activeSession, openSessionIds] = await Promise.all([
+        sendMessage({ type: 'GET_ACTIVE_SESSION', windowId }),
+        sendMessage({ type: 'GET_OPEN_SESSION_IDS' }),
+      ]);
+      state.setActiveSession(activeSession);
+      state.setOpenSessionIds(openSessionIds);
+    }
     render();
   } else {
     showToast('Failed to create session', 'error');

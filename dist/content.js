@@ -963,6 +963,14 @@
     if (result.success) {
       showToast(`Created session "${name.trim()}"`, "success");
       await reloadSessions();
+      if (windowId !== null) {
+        const [activeSession2, openSessionIds2] = await Promise.all([
+          sendMessage({ type: "GET_ACTIVE_SESSION", windowId }),
+          sendMessage({ type: "GET_OPEN_SESSION_IDS" })
+        ]);
+        setActiveSession(activeSession2);
+        setOpenSessionIds(openSessionIds2);
+      }
       render();
     } else {
       showToast("Failed to create session", "error");
