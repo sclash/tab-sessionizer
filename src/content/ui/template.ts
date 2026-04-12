@@ -47,7 +47,10 @@ export function getTemplate(): string {
                 </div>
                 <div class="prompt-modal">
                     <div class="prompt-message"></div>
-                    <input type="text" class="prompt-input" />
+                    <div class="search-wrapper">
+                        <input type="text" class="prompt-input" />
+                        <pre class="caret-block" aria-hidden="true"><span></span></pre>
+                    </div>
                     <div class="prompt-actions">
                         <span class="prompt-hint">Enter to confirm \u2022 Esc to cancel</span>
                     </div>

@@ -316,6 +316,37 @@
     resetPromptState: () => resetPromptState,
     showPrompt: () => showPrompt
   });
+  function syncCaretBlock(inputEl) {
+    const pre = inputEl.closest(".search-wrapper")?.querySelector("pre.caret-block");
+    if (!pre) return;
+    const pos = inputEl.selectionStart ?? inputEl.value.length;
+    const before = inputEl.value.slice(0, pos);
+    const cursorChar = inputEl.value[pos] ?? "\xA0";
+    const after = inputEl.value.slice(pos + 1);
+    const span = document.createElement("span");
+    span.textContent = cursorChar;
+    pre.replaceChildren(document.createTextNode(before), span, document.createTextNode(after));
+  }
+  function activatePromptCaret(inputEl) {
+    inputEl.classList.add("insert-mode");
+    syncCaretBlock(inputEl);
+    const handler = () => syncCaretBlock(inputEl);
+    inputEl.addEventListener("input", handler);
+    inputEl.addEventListener("keyup", handler);
+    inputEl.addEventListener("mouseup", handler);
+    inputEl.addEventListener("click", handler);
+    caretSyncCleanup = () => {
+      inputEl.removeEventListener("input", handler);
+      inputEl.removeEventListener("keyup", handler);
+      inputEl.removeEventListener("mouseup", handler);
+      inputEl.removeEventListener("click", handler);
+      inputEl.classList.remove("insert-mode");
+    };
+  }
+  function deactivatePromptCaret() {
+    caretSyncCleanup?.();
+    caretSyncCleanup = null;
+  }
   function showPrompt(message, defaultValue, onSubmit, onCancel) {
     const root = getShadowRoot();
     if (!root) return;
@@ -324,7 +355,10 @@
     const msgEl = promptModal.querySelector(".prompt-message");
     const inputEl = promptModal.querySelector(".prompt-input");
     if (msgEl) msgEl.textContent = message;
-    if (inputEl) inputEl.value = defaultValue;
+    if (inputEl) {
+      inputEl.value = defaultValue;
+      activatePromptCaret(inputEl);
+    }
     promptCallback = onSubmit;
     promptModal.classList.add("show");
   }
@@ -335,6 +369,7 @@
     const inputEl = promptModal?.querySelector(".prompt-input");
     const value = inputEl?.value ?? "";
     if (promptModal) promptModal.classList.remove("show");
+    deactivatePromptCaret();
     if (promptCallback) {
       const cb = promptCallback;
       promptCallback = null;
@@ -346,6 +381,7 @@
     if (!root) return;
     const promptModal = root.querySelector(".prompt-modal");
     if (promptModal) promptModal.classList.remove("show");
+    deactivatePromptCaret();
     promptCallback = null;
   }
   function hidePrompt() {
@@ -360,12 +396,13 @@
   function resetPromptState() {
     promptCallback = null;
   }
-  var promptCallback;
+  var promptCallback, caretSyncCleanup;
   var init_prompt_modal = __esm({
     "src/content/ui/prompt-modal.ts"() {
       "use strict";
       init_shadow_root();
       promptCallback = null;
+      caretSyncCleanup = null;
     }
   });
 
@@ -2123,7 +2160,10 @@
                 </div>
                 <div class="prompt-modal">
                     <div class="prompt-message"></div>
-                    <input type="text" class="prompt-input" />
+                    <div class="search-wrapper">
+                        <input type="text" class="prompt-input" />
+                        <pre class="caret-block" aria-hidden="true"><span></span></pre>
+                    </div>
                     <div class="prompt-actions">
                         <span class="prompt-hint">Enter to confirm \u2022 Esc to cancel</span>
                     </div>
