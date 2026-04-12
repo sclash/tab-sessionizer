@@ -42,8 +42,8 @@ npm run typecheck
 ![](tab-sessionizer-128.png "Title")
 
 
-Google Chrome and Mozilla Firefox extensions to create and manage browsers sessions
-Sessions is in Sync with the Googl Acccount
+Google Chrome extensions to create and manage browsers sessions
+Sessions is in Sync with the Google Acccount
 
 
 - `Alt+W` to open/close the UI in `google-chrome` and `firerfox`
