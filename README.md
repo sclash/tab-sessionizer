@@ -3,27 +3,39 @@
 ## Build
 
 Install dependencies:
-  npm install
+```bash
+npm install
+```
 
 Build for development (with source maps):
-  npm run build
+```bash
+npm run build
+```
 
 Build for production:
-  NODE_ENV=production npm run build
+```bash
+NODE_ENV=production npm run build
+```
 
 Watch mode (rebuilds on file change):
-  npm run watch
+```bash
+npm run watch
+```
 
 Run tests:
-  npm test
+```bash
+npm test
+```
 
 Type checking:
-  npm run typecheck
+```bash
+npm run typecheck
+```
 
 ## Loading in Chrome
 
 1. Run `npm run build`
-2. Open Chrome → chrome://extensions/
+2. Open Chrome → `chrome://extensions/`
 3. Enable "Developer mode" (top right)
 4. Click "Load unpacked" → select the `dist/` folder
 
