@@ -17,6 +17,7 @@ import { toggleHelp, isHelpVisible } from '../ui/help-modal.js';
 import { isConfirmVisible, executeConfirm, cancelConfirm } from '../ui/confirm-modal.js';
 import { isPromptVisible, executePrompt, cancelPrompt } from '../ui/prompt-modal.js';
 import { updateModeBadge } from '../ui/indicators.js';
+import { activateInsertMode } from './insert-mode.js';
 import { feed, timeout, type BufferState } from './command-buffer.js';
 
 let bufferState: BufferState = { buffer: '', pendingKey: null };
@@ -78,6 +79,7 @@ function executeSingleKey(key: string): void {
     case 'i':
       setMode('insert');
       updateModeBadge('insert');
+      activateInsertMode();
       break;
     case 'escape':
       if (view === 'search') {

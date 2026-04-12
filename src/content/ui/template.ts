@@ -63,7 +63,10 @@ export function getTemplate(): string {
                             <span class="mode-indicator">NORMAL</span>
                         </div>
                     </div>
-                    <input class="search-input" placeholder="Search\u2026 (? for help, i for insert mode)" />
+                    <div class="search-wrapper">
+                        <input class="search-input" placeholder="Search\u2026 (? for help, i for insert mode)" />
+                        <pre class="caret-block" aria-hidden="true"><span></span></pre>
+                    </div>
                     <ul></ul>
                     <div class="toast">
                         <span class="icon"></span>

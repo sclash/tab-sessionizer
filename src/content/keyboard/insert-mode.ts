@@ -5,6 +5,30 @@ import { focusHiddenInput } from '../hidden-input.js';
 import { move } from '../actions/navigation.js';
 import { handleEnter } from '../actions/tab-actions.js';
 
+export function activateInsertMode(): void {
+  const root = getShadowRoot();
+  const input = root?.querySelector<HTMLInputElement>('.search-input');
+  if (input) input.classList.add('insert-mode');
+  updateCaretBlock('');
+}
+
+export function deactivateInsertMode(): void {
+  const root = getShadowRoot();
+  const input = root?.querySelector<HTMLInputElement>('.search-input');
+  if (input) input.classList.remove('insert-mode');
+}
+
+function updateCaretBlock(text: string): void {
+  const root = getShadowRoot();
+  const pre = root?.querySelector<HTMLPreElement>('pre.caret-block');
+  if (!pre) return;
+  // Show text before cursor + block cursor span (cursor always at end)
+  const textNode = document.createTextNode(text);
+  const span = document.createElement('span');
+  span.textContent = text.length > 0 ? '\u00a0' : '\u00a0'; // non-breaking space as block cursor
+  pre.replaceChildren(textNode, span);
+}
+
 /**
  * Handle a keydown event while in insert mode.
  * The main-doc hidden input always holds browser focus (preventing Vimium from
@@ -14,6 +38,7 @@ export function handleInsertKey(key: string): void {
   if (key === 'Escape') {
     setMode('normal');
     updateModeBadge('normal');
+    deactivateInsertMode();
     focusHiddenInput();
     return;
   }
@@ -48,5 +73,6 @@ export function handleInsertKey(key: string): void {
     return; // Nothing to forward (F-keys, PageUp, Tab, …)
   }
 
+  updateCaretBlock(searchInput.value);
   searchInput.dispatchEvent(new Event('input', { bubbles: true }));
 }

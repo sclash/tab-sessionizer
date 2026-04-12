@@ -12,7 +12,7 @@ export function getStyles(): string {
                 left: 50%;
                 transform: translate(-50%, -50%);
                 z-index: 2147483647;
-                font-family: system-ui
+                font-family: "JetBrainsMono Nerd Font", monospace;
             }
 
             .palette {
@@ -74,18 +74,61 @@ export function getStyles(): string {
                 background: #3b82f6;
             }
 
+            .search-wrapper {
+                position: relative;
+            }
+
             input {
                 background: #0f0f1a;
                 border: none;
                 padding: 14px 16px;
                 font-size: 14px;
+                font-family: "JetBrainsMono Nerd Font", monospace;
                 color: #e2e8f0;
                 outline: none;
                 border-bottom: 1px solid #2d2d44;
+                width: 100%;
             }
 
             input::placeholder {
                 color: #64748b;
+            }
+
+            input.insert-mode {
+                caret-color: transparent;
+                color: transparent;
+            }
+
+            input.insert-mode::placeholder {
+                color: transparent;
+            }
+
+            pre.caret-block {
+                display: none;
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                padding: 14px 16px;
+                font-size: 14px;
+                font-family: "JetBrainsMono Nerd Font", monospace;
+                color: #e2e8f0;
+                white-space: pre;
+                overflow: hidden;
+                pointer-events: none;
+                background: transparent;
+                margin: 0;
+                line-height: inherit;
+            }
+
+            input.insert-mode ~ pre.caret-block {
+                display: block;
+            }
+
+            pre.caret-block > span {
+                background-color: hsla(1, 1%, 100%, 1);
+                color: #000;
             }
 
             ul {
@@ -323,7 +366,7 @@ export function getStyles(): string {
                 padding: 4px 8px;
                 border-radius: 4px;
                 font-size: 12px;
-                font-family: system-ui;
+                font-family: "JetBrainsMono Nerd Font", monospace;
                 color: #e2e8f0;
                 min-width: 32px;
                 text-align: center;

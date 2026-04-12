@@ -711,304 +711,6 @@
     }
   });
 
-  // src/content/actions/navigation.ts
-  var navigation_exports = {};
-  __export(navigation_exports, {
-    destroy: () => destroy,
-    enterSearchView: () => enterSearchView,
-    enterTabsView: () => enterTabsView,
-    exitSearchView: () => exitSearchView,
-    exitTabsView: () => exitTabsView,
-    move: () => move
-  });
-  function clearSearchInput() {
-    const root = getShadowRoot();
-    const input = root?.querySelector(".search-input");
-    if (input) input.value = "";
-  }
-  function enterTabsView(session) {
-    const filtered2 = getFiltered();
-    const s = session ?? filtered2[getSelected()];
-    if (!s) return;
-    setFocusedSession(s);
-    setView("tabs");
-    setFilteredTabs(null);
-    setSelected(0);
-    clearSearchInput();
-    render();
-  }
-  function exitTabsView() {
-    const previousSessionId = getFocusedSession()?.id;
-    setView("sessions");
-    setFocusedSession(null);
-    setFilteredTabs(null);
-    setSelected(0);
-    clearSearchInput();
-    if (previousSessionId) {
-      const filtered2 = getFiltered();
-      const idx = filtered2.findIndex((s) => s.id === previousSessionId);
-      if (idx >= 0) setSelected(idx);
-    }
-    render();
-  }
-  function enterSearchView() {
-    setView("search");
-    setSelected(0);
-    setMode("insert");
-    clearSearchInput();
-    const results = searchAllTabs("", getSessions());
-    setSearchResults(results);
-    render();
-  }
-  function exitSearchView() {
-    setView("sessions");
-    setSearchResults([]);
-    setFocusedSession(null);
-    setSelected(0);
-    setMode("normal");
-    clearSearchInput();
-    render();
-  }
-  function move(delta) {
-    const view2 = getView();
-    let length;
-    if (view2 === "sessions") {
-      length = getFiltered().length;
-    } else if (view2 === "tabs") {
-      const ft = getFilteredTabs();
-      length = ft !== null ? ft.length : getFocusedSession()?.tabs.length ?? 0;
-    } else {
-      length = getSearchResults().length;
-    }
-    if (length === 0) return;
-    const current = getSelected();
-    const next = Math.max(0, Math.min(length - 1, current + delta));
-    setSelected(next);
-    render();
-  }
-  function destroy() {
-    destroyShadowRoot();
-    removeHiddenInput();
-    setVisible(false);
-    setSelected(0);
-    setMode("normal");
-    setView("sessions");
-    setFocusedSession(null);
-    setFilteredTabs(null);
-    setSelectSessionFor(null);
-    setMovingTab(null);
-    setCommandBuffer("");
-    setSearchResults([]);
-  }
-  var init_navigation = __esm({
-    "src/content/actions/navigation.ts"() {
-      "use strict";
-      init_state();
-      init_data();
-      init_shadow_root();
-      init_render();
-      init_hidden_input();
-    }
-  });
-
-  // src/content/actions/session-actions.ts
-  var session_actions_exports = {};
-  __export(session_actions_exports, {
-    confirmDeleteSession: () => confirmDeleteSession,
-    deactivateSessionAndCloseTabs: () => deactivateSessionAndCloseTabs,
-    deleteSessionAndCloseTabs: () => deleteSessionAndCloseTabs,
-    openSession: () => openSession,
-    openSessionInCurrentWindow: () => openSessionInCurrentWindow,
-    openSessionInNewWindow: () => openSessionInNewWindow,
-    reloadSessions: () => reloadSessions,
-    renameSession: () => renameSession,
-    saveNewSession: () => saveNewSession,
-    toggleSort: () => toggleSort
-  });
-  async function openSession() {
-    return openSessionInCurrentWindow();
-  }
-  async function openSessionInCurrentWindow(session) {
-    const filtered2 = getFiltered();
-    const s = session ?? filtered2[getSelected()];
-    if (!s) return;
-    const windowId = getCurrentWindowId();
-    if (windowId === null) return;
-    const urls = s.tabs.map((t) => t.url);
-    await sendMessage({ type: "OPEN_TABS", urls, windowId, sessionId: s.id });
-    showToast(`Opened "${s.name}"`, "success");
-    destroy();
-  }
-  async function openSessionInNewWindow(session) {
-    const filtered2 = getFiltered();
-    const s = session ?? filtered2[getSelected()];
-    if (!s) return;
-    const urls = s.tabs.map((t) => t.url);
-    const result = await sendMessage({ type: "OPEN_TABS_NEW_WINDOW", urls, sessionId: s.id });
-    if (result.success && result.windowId !== void 0) {
-      s.lastUsed = Date.now();
-      await sendMessage({ type: "SAVE_SESSION", session: s });
-      showToast(`Opened "${s.name}" in new window`, "success");
-    }
-    destroy();
-  }
-  async function deactivateSessionAndCloseTabs() {
-    const activeSession2 = getActiveSession();
-    if (!activeSession2) {
-      showToast("No active session to deactivate", "error");
-      return;
-    }
-    showConfirm(
-      `Deactivate "${activeSession2.name}" and close all session tabs?`,
-      async () => {
-        const windowId = getCurrentWindowId();
-        const msg = {
-          type: "DEACTIVATE_SESSION_AND_CLOSE_TABS"
-        };
-        if (windowId !== null) msg.windowId = windowId;
-        const result = await sendMessage(msg);
-        if (result.success) {
-          showToast(
-            `Deactivated "${result.sessionName}" and closed ${result.closedCount} tab(s)`,
-            "success"
-          );
-          setActiveSession(null);
-          await reloadSessions();
-        } else {
-          showToast(result.error ?? "Failed to deactivate session", "error");
-        }
-      }
-    );
-  }
-  async function confirmDeleteSession(session) {
-    const filtered2 = getFiltered();
-    const s = session ?? filtered2[getSelected()];
-    if (!s) return;
-    showConfirm(`Delete session "${s.name}"?`, async () => {
-      await sendMessage({ type: "DELETE_SESSION", sessionId: s.id });
-      showToast(`Deleted "${s.name}"`, "success");
-      await reloadSessions();
-      const newFiltered = getFiltered();
-      if (getSelected() >= newFiltered.length) {
-        setSelected(Math.max(0, newFiltered.length - 1));
-      }
-      render();
-    });
-  }
-  async function deleteSessionAndCloseTabs(session) {
-    const filtered2 = getFiltered();
-    const s = session ?? filtered2[getSelected()];
-    if (!s) return;
-    showConfirm(`Delete "${s.name}" and close all its tabs?`, async () => {
-      const result = await sendMessage({ type: "DELETE_SESSION_AND_CLOSE_TABS", sessionId: s.id });
-      if (result.success) {
-        showToast(
-          `Deleted "${result.sessionName ?? s.name}" and closed ${result.closedCount ?? 0} tab(s)`,
-          "success"
-        );
-      } else {
-        showToast(result.error ?? "Failed", "error");
-      }
-      await reloadSessions();
-      const newFiltered = getFiltered();
-      if (getSelected() >= newFiltered.length) {
-        setSelected(Math.max(0, newFiltered.length - 1));
-      }
-      render();
-    });
-  }
-  async function renameSession(session) {
-    const filtered2 = getFiltered();
-    const maybeS = session ?? filtered2[getSelected()];
-    if (!maybeS) return;
-    const s = maybeS;
-    function promptRename(promptMessage, defaultValue) {
-      showPrompt(promptMessage, defaultValue, async (newName) => {
-        if (!newName || !newName.trim()) {
-          showToast("Name cannot be empty", "error");
-          return;
-        }
-        const trimmed = newName.trim();
-        const isDuplicate = getSessions().some(
-          (other) => other.id !== s.id && other.name.toLowerCase() === trimmed.toLowerCase()
-        );
-        if (isDuplicate) {
-          promptRename(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
-          return;
-        }
-        s.name = trimmed;
-        await sendMessage({ type: "SAVE_SESSION", session: s });
-        showToast(`Renamed to "${trimmed}"`, "success");
-        await reloadSessions();
-        render();
-      });
-    }
-    promptRename(`Rename "${s.name}" to:`, s.name);
-  }
-  async function saveNewSession(name, addAllTabs) {
-    const windowId = getCurrentWindowId();
-    let tabs = [];
-    if (addAllTabs && windowId !== null) {
-      tabs = await sendMessage({ type: "GET_ALL_WINDOW_TABS", windowId, excludeGrouped: true });
-    } else if (!addAllTabs) {
-      const tab = await sendMessage({ type: "GET_CURRENT_TAB" });
-      if (tab) tabs = [tab];
-    }
-    const result = await sendMessage({
-      type: "CREATE_SESSION",
-      name: name.trim(),
-      tabs,
-      ...windowId !== null ? { windowId } : {}
-    });
-    if (result.success) {
-      showToast(`Created session "${name.trim()}"`, "success");
-      await reloadSessions();
-      if (windowId !== null) {
-        const [activeSession2, openSessionIds2] = await Promise.all([
-          sendMessage({ type: "GET_ACTIVE_SESSION", windowId }),
-          sendMessage({ type: "GET_OPEN_SESSION_IDS" })
-        ]);
-        setActiveSession(activeSession2);
-        setOpenSessionIds(openSessionIds2);
-      }
-      render();
-    } else {
-      showToast("Failed to create session", "error");
-    }
-  }
-  async function reloadSessions() {
-    const sessions2 = await sendMessage({ type: "GET_SESSIONS" });
-    const sorted = sortSessions(sessions2, getSortBy());
-    setSessions(sorted);
-    const view2 = getView();
-    if (view2 === "sessions") {
-      setFiltered(sorted);
-    }
-  }
-  async function toggleSort() {
-    const current = getSortBy();
-    const next = current === "recent" ? "alpha" : "recent";
-    setSortBy(next);
-    const sorted = sortSessions(getSessions(), next);
-    setSessions(sorted);
-    setFiltered(sorted);
-    setSelected(0);
-    render();
-  }
-  var init_session_actions = __esm({
-    "src/content/actions/session-actions.ts"() {
-      "use strict";
-      init_messaging();
-      init_state();
-      init_toast();
-      init_confirm_modal();
-      init_prompt_modal();
-      init_data();
-      init_render();
-      init_navigation();
-    }
-  });
-
   // src/content/actions/tab-actions.ts
   function getSelectedTab() {
     const view2 = getView();
@@ -1251,6 +953,375 @@
     }
   });
 
+  // src/content/keyboard/insert-mode.ts
+  function activateInsertMode() {
+    const root = getShadowRoot();
+    const input = root?.querySelector(".search-input");
+    if (input) input.classList.add("insert-mode");
+    updateCaretBlock("");
+  }
+  function deactivateInsertMode() {
+    const root = getShadowRoot();
+    const input = root?.querySelector(".search-input");
+    if (input) input.classList.remove("insert-mode");
+  }
+  function updateCaretBlock(text) {
+    const root = getShadowRoot();
+    const pre = root?.querySelector("pre.caret-block");
+    if (!pre) return;
+    const textNode = document.createTextNode(text);
+    const span = document.createElement("span");
+    span.textContent = text.length > 0 ? "\xA0" : "\xA0";
+    pre.replaceChildren(textNode, span);
+  }
+  function handleInsertKey(key) {
+    if (key === "Escape") {
+      setMode("normal");
+      updateModeBadge("normal");
+      deactivateInsertMode();
+      focusHiddenInput();
+      return;
+    }
+    if (key === "Enter") {
+      void handleEnter();
+      return;
+    }
+    if (key === "ArrowDown") {
+      move(1);
+      return;
+    }
+    if (key === "ArrowUp") {
+      move(-1);
+      return;
+    }
+    const root = getShadowRoot();
+    const searchInput = root?.querySelector(".search-input");
+    if (!searchInput) return;
+    if (key === "Backspace") {
+      searchInput.value = searchInput.value.slice(0, -1);
+    } else if (key === "Delete") {
+      searchInput.value = "";
+    } else if (key.length === 1) {
+      searchInput.value += key;
+    } else {
+      return;
+    }
+    updateCaretBlock(searchInput.value);
+    searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  var init_insert_mode = __esm({
+    "src/content/keyboard/insert-mode.ts"() {
+      "use strict";
+      init_state();
+      init_indicators();
+      init_shadow_root();
+      init_hidden_input();
+      init_navigation();
+      init_tab_actions();
+    }
+  });
+
+  // src/content/actions/navigation.ts
+  var navigation_exports = {};
+  __export(navigation_exports, {
+    destroy: () => destroy,
+    enterSearchView: () => enterSearchView,
+    enterTabsView: () => enterTabsView,
+    exitSearchView: () => exitSearchView,
+    exitTabsView: () => exitTabsView,
+    move: () => move
+  });
+  function clearSearchInput() {
+    const root = getShadowRoot();
+    const input = root?.querySelector(".search-input");
+    if (input) input.value = "";
+  }
+  function enterTabsView(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    setFocusedSession(s);
+    setView("tabs");
+    setFilteredTabs(null);
+    setSelected(0);
+    clearSearchInput();
+    render();
+  }
+  function exitTabsView() {
+    const previousSessionId = getFocusedSession()?.id;
+    setView("sessions");
+    setFocusedSession(null);
+    setFilteredTabs(null);
+    setSelected(0);
+    clearSearchInput();
+    if (previousSessionId) {
+      const filtered2 = getFiltered();
+      const idx = filtered2.findIndex((s) => s.id === previousSessionId);
+      if (idx >= 0) setSelected(idx);
+    }
+    render();
+  }
+  function enterSearchView() {
+    setView("search");
+    setSelected(0);
+    setMode("insert");
+    clearSearchInput();
+    activateInsertMode();
+    const results = searchAllTabs("", getSessions());
+    setSearchResults(results);
+    render();
+  }
+  function exitSearchView() {
+    setView("sessions");
+    setSearchResults([]);
+    setFocusedSession(null);
+    setSelected(0);
+    setMode("normal");
+    deactivateInsertMode();
+    clearSearchInput();
+    render();
+  }
+  function move(delta) {
+    const view2 = getView();
+    let length;
+    if (view2 === "sessions") {
+      length = getFiltered().length;
+    } else if (view2 === "tabs") {
+      const ft = getFilteredTabs();
+      length = ft !== null ? ft.length : getFocusedSession()?.tabs.length ?? 0;
+    } else {
+      length = getSearchResults().length;
+    }
+    if (length === 0) return;
+    const current = getSelected();
+    const next = Math.max(0, Math.min(length - 1, current + delta));
+    setSelected(next);
+    render();
+  }
+  function destroy() {
+    destroyShadowRoot();
+    removeHiddenInput();
+    setVisible(false);
+    setSelected(0);
+    setMode("normal");
+    setView("sessions");
+    setFocusedSession(null);
+    setFilteredTabs(null);
+    setSelectSessionFor(null);
+    setMovingTab(null);
+    setCommandBuffer("");
+    setSearchResults([]);
+  }
+  var init_navigation = __esm({
+    "src/content/actions/navigation.ts"() {
+      "use strict";
+      init_state();
+      init_data();
+      init_shadow_root();
+      init_render();
+      init_hidden_input();
+      init_insert_mode();
+    }
+  });
+
+  // src/content/actions/session-actions.ts
+  var session_actions_exports = {};
+  __export(session_actions_exports, {
+    confirmDeleteSession: () => confirmDeleteSession,
+    deactivateSessionAndCloseTabs: () => deactivateSessionAndCloseTabs,
+    deleteSessionAndCloseTabs: () => deleteSessionAndCloseTabs,
+    openSession: () => openSession,
+    openSessionInCurrentWindow: () => openSessionInCurrentWindow,
+    openSessionInNewWindow: () => openSessionInNewWindow,
+    reloadSessions: () => reloadSessions,
+    renameSession: () => renameSession,
+    saveNewSession: () => saveNewSession,
+    toggleSort: () => toggleSort
+  });
+  async function openSession() {
+    return openSessionInCurrentWindow();
+  }
+  async function openSessionInCurrentWindow(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    const windowId = getCurrentWindowId();
+    if (windowId === null) return;
+    const urls = s.tabs.map((t) => t.url);
+    await sendMessage({ type: "OPEN_TABS", urls, windowId, sessionId: s.id });
+    showToast(`Opened "${s.name}"`, "success");
+    destroy();
+  }
+  async function openSessionInNewWindow(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    const urls = s.tabs.map((t) => t.url);
+    const result = await sendMessage({ type: "OPEN_TABS_NEW_WINDOW", urls, sessionId: s.id });
+    if (result.success && result.windowId !== void 0) {
+      s.lastUsed = Date.now();
+      await sendMessage({ type: "SAVE_SESSION", session: s });
+      showToast(`Opened "${s.name}" in new window`, "success");
+    }
+    destroy();
+  }
+  async function deactivateSessionAndCloseTabs() {
+    const activeSession2 = getActiveSession();
+    if (!activeSession2) {
+      showToast("No active session to deactivate", "error");
+      return;
+    }
+    showConfirm(
+      `Deactivate "${activeSession2.name}" and close all session tabs?`,
+      async () => {
+        const windowId = getCurrentWindowId();
+        const msg = {
+          type: "DEACTIVATE_SESSION_AND_CLOSE_TABS"
+        };
+        if (windowId !== null) msg.windowId = windowId;
+        const result = await sendMessage(msg);
+        if (result.success) {
+          showToast(
+            `Deactivated "${result.sessionName}" and closed ${result.closedCount} tab(s)`,
+            "success"
+          );
+          setActiveSession(null);
+          await reloadSessions();
+        } else {
+          showToast(result.error ?? "Failed to deactivate session", "error");
+        }
+      }
+    );
+  }
+  async function confirmDeleteSession(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    showConfirm(`Delete session "${s.name}"?`, async () => {
+      await sendMessage({ type: "DELETE_SESSION", sessionId: s.id });
+      showToast(`Deleted "${s.name}"`, "success");
+      await reloadSessions();
+      const newFiltered = getFiltered();
+      if (getSelected() >= newFiltered.length) {
+        setSelected(Math.max(0, newFiltered.length - 1));
+      }
+      render();
+    });
+  }
+  async function deleteSessionAndCloseTabs(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    showConfirm(`Delete "${s.name}" and close all its tabs?`, async () => {
+      const result = await sendMessage({ type: "DELETE_SESSION_AND_CLOSE_TABS", sessionId: s.id });
+      if (result.success) {
+        showToast(
+          `Deleted "${result.sessionName ?? s.name}" and closed ${result.closedCount ?? 0} tab(s)`,
+          "success"
+        );
+      } else {
+        showToast(result.error ?? "Failed", "error");
+      }
+      await reloadSessions();
+      const newFiltered = getFiltered();
+      if (getSelected() >= newFiltered.length) {
+        setSelected(Math.max(0, newFiltered.length - 1));
+      }
+      render();
+    });
+  }
+  async function renameSession(session) {
+    const filtered2 = getFiltered();
+    const maybeS = session ?? filtered2[getSelected()];
+    if (!maybeS) return;
+    const s = maybeS;
+    function promptRename(promptMessage, defaultValue) {
+      showPrompt(promptMessage, defaultValue, async (newName) => {
+        if (!newName || !newName.trim()) {
+          showToast("Name cannot be empty", "error");
+          return;
+        }
+        const trimmed = newName.trim();
+        const isDuplicate = getSessions().some(
+          (other) => other.id !== s.id && other.name.toLowerCase() === trimmed.toLowerCase()
+        );
+        if (isDuplicate) {
+          promptRename(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+          return;
+        }
+        s.name = trimmed;
+        await sendMessage({ type: "SAVE_SESSION", session: s });
+        showToast(`Renamed to "${trimmed}"`, "success");
+        await reloadSessions();
+        render();
+      });
+    }
+    promptRename(`Rename "${s.name}" to:`, s.name);
+  }
+  async function saveNewSession(name, addAllTabs) {
+    const windowId = getCurrentWindowId();
+    let tabs = [];
+    if (addAllTabs && windowId !== null) {
+      tabs = await sendMessage({ type: "GET_ALL_WINDOW_TABS", windowId, excludeGrouped: true });
+    } else if (!addAllTabs) {
+      const tab = await sendMessage({ type: "GET_CURRENT_TAB" });
+      if (tab) tabs = [tab];
+    }
+    const result = await sendMessage({
+      type: "CREATE_SESSION",
+      name: name.trim(),
+      tabs,
+      ...windowId !== null ? { windowId } : {}
+    });
+    if (result.success) {
+      showToast(`Created session "${name.trim()}"`, "success");
+      await reloadSessions();
+      if (windowId !== null) {
+        const [activeSession2, openSessionIds2] = await Promise.all([
+          sendMessage({ type: "GET_ACTIVE_SESSION", windowId }),
+          sendMessage({ type: "GET_OPEN_SESSION_IDS" })
+        ]);
+        setActiveSession(activeSession2);
+        setOpenSessionIds(openSessionIds2);
+      }
+      render();
+    } else {
+      showToast("Failed to create session", "error");
+    }
+  }
+  async function reloadSessions() {
+    const sessions2 = await sendMessage({ type: "GET_SESSIONS" });
+    const sorted = sortSessions(sessions2, getSortBy());
+    setSessions(sorted);
+    const view2 = getView();
+    if (view2 === "sessions") {
+      setFiltered(sorted);
+    }
+  }
+  async function toggleSort() {
+    const current = getSortBy();
+    const next = current === "recent" ? "alpha" : "recent";
+    setSortBy(next);
+    const sorted = sortSessions(getSessions(), next);
+    setSessions(sorted);
+    setFiltered(sorted);
+    setSelected(0);
+    render();
+  }
+  var init_session_actions = __esm({
+    "src/content/actions/session-actions.ts"() {
+      "use strict";
+      init_messaging();
+      init_state();
+      init_toast();
+      init_confirm_modal();
+      init_prompt_modal();
+      init_data();
+      init_render();
+      init_navigation();
+    }
+  });
+
   // src/content/ui/help-modal.ts
   function showHelp() {
     helpVisible = true;
@@ -1373,6 +1444,7 @@
       case "i":
         setMode("insert");
         updateModeBadge("insert");
+        activateInsertMode();
         break;
       case "escape":
         if (view2 === "search") {
@@ -1493,55 +1565,10 @@
       init_confirm_modal();
       init_prompt_modal();
       init_indicators();
+      init_insert_mode();
       init_command_buffer();
       bufferState = { buffer: "", pendingKey: null };
       commandTimeout = null;
-    }
-  });
-
-  // src/content/keyboard/insert-mode.ts
-  function handleInsertKey(key) {
-    if (key === "Escape") {
-      setMode("normal");
-      updateModeBadge("normal");
-      focusHiddenInput();
-      return;
-    }
-    if (key === "Enter") {
-      void handleEnter();
-      return;
-    }
-    if (key === "ArrowDown") {
-      move(1);
-      return;
-    }
-    if (key === "ArrowUp") {
-      move(-1);
-      return;
-    }
-    const root = getShadowRoot();
-    const searchInput = root?.querySelector(".search-input");
-    if (!searchInput) return;
-    if (key === "Backspace") {
-      searchInput.value = searchInput.value.slice(0, -1);
-    } else if (key === "Delete") {
-      searchInput.value = "";
-    } else if (key.length === 1) {
-      searchInput.value += key;
-    } else {
-      return;
-    }
-    searchInput.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  var init_insert_mode = __esm({
-    "src/content/keyboard/insert-mode.ts"() {
-      "use strict";
-      init_state();
-      init_indicators();
-      init_shadow_root();
-      init_hidden_input();
-      init_navigation();
-      init_tab_actions();
     }
   });
 
@@ -1631,7 +1658,7 @@
                 left: 50%;
                 transform: translate(-50%, -50%);
                 z-index: 2147483647;
-                font-family: system-ui
+                font-family: "JetBrainsMono Nerd Font", monospace;
             }
 
             .palette {
@@ -1693,18 +1720,61 @@
                 background: #3b82f6;
             }
 
+            .search-wrapper {
+                position: relative;
+            }
+
             input {
                 background: #0f0f1a;
                 border: none;
                 padding: 14px 16px;
                 font-size: 14px;
+                font-family: "JetBrainsMono Nerd Font", monospace;
                 color: #e2e8f0;
                 outline: none;
                 border-bottom: 1px solid #2d2d44;
+                width: 100%;
             }
 
             input::placeholder {
                 color: #64748b;
+            }
+
+            input.insert-mode {
+                caret-color: transparent;
+                color: transparent;
+            }
+
+            input.insert-mode::placeholder {
+                color: transparent;
+            }
+
+            pre.caret-block {
+                display: none;
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                padding: 14px 16px;
+                font-size: 14px;
+                font-family: "JetBrainsMono Nerd Font", monospace;
+                color: #e2e8f0;
+                white-space: pre;
+                overflow: hidden;
+                pointer-events: none;
+                background: transparent;
+                margin: 0;
+                line-height: inherit;
+            }
+
+            input.insert-mode ~ pre.caret-block {
+                display: block;
+            }
+
+            pre.caret-block > span {
+                background-color: hsla(1, 1%, 100%, 1);
+                color: #000;
             }
 
             ul {
@@ -1942,7 +2012,7 @@
                 padding: 4px 8px;
                 border-radius: 4px;
                 font-size: 12px;
-                font-family: system-ui;
+                font-family: "JetBrainsMono Nerd Font", monospace;
                 color: #e2e8f0;
                 min-width: 32px;
                 text-align: center;
@@ -2069,7 +2139,10 @@
                             <span class="mode-indicator">NORMAL</span>
                         </div>
                     </div>
-                    <input class="search-input" placeholder="Search\u2026 (? for help, i for insert mode)" />
+                    <div class="search-wrapper">
+                        <input class="search-input" placeholder="Search\u2026 (? for help, i for insert mode)" />
+                        <pre class="caret-block" aria-hidden="true"><span></span></pre>
+                    </div>
                     <ul></ul>
                     <div class="toast">
                         <span class="icon"></span>
