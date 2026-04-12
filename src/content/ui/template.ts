@@ -7,6 +7,13 @@ export function getTemplate(): string {
                 <div class="help-modal">
                     <div class="help-title">Keyboard Shortcuts</div>
                     <div class="help-section">
+                        <div class="help-section-title">Base Commands</div>
+                        <div class="help-item"><kbd>Alt+W</kbd> <span>Open/Close the UI</span></div>
+                        <div class="help-item"><kbd>Alt+N</kbd> <span>Add all open tabs to new session</span></div>
+                        <div class="help-item"><kbd>Alt+T</kbd> <span>Add tab to session (then N if you want to creat a new session)</span></div>
+                        <div class="help-item"><kbd>Ctrl+Shift+Q</kbd> <span>Deactivate sessions and close window</span></div>
+                    </div>
+                    <div class="help-section">
                         <div class="help-section-title">Navigation</div>
                         <div class="help-item"><kbd>j</kbd> <span>Move down</span></div>
                         <div class="help-item"><kbd>k</kbd> <span>Move up</span></div>
