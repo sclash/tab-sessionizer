@@ -818,7 +818,11 @@
         }
       } else {
         const updatedSessions = await sendMessage({ type: "GET_SESSIONS" });
-        const updatedSession = updatedSessions.find((s) => s.id === ownerSession.id) ?? null;
+        const { sortSessions: sortSessions3 } = await Promise.resolve().then(() => (init_data(), data_exports));
+        const sorted = sortSessions3(updatedSessions, getSortBy());
+        setSessions(sorted);
+        setFiltered(sorted);
+        const updatedSession = sorted.find((s) => s.id === ownerSession.id) ?? null;
         setFocusedSession(updatedSession);
         if (!updatedSession || updatedSession.tabs.length === 0) {
           const { exitTabsView: exitTabsView2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));

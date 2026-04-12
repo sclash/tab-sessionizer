@@ -98,7 +98,11 @@ export async function confirmDeleteTab(
     } else {
       // Tabs view: reload focused session
       const updatedSessions = await sendMessage({ type: 'GET_SESSIONS' });
-      const updatedSession = updatedSessions.find(s => s.id === ownerSession.id) ?? null;
+      const { sortSessions } = await import('../data.js');
+      const sorted = sortSessions(updatedSessions, state.getSortBy());
+      state.setSessions(sorted);
+      state.setFiltered(sorted);
+      const updatedSession = sorted.find(s => s.id === ownerSession.id) ?? null;
       state.setFocusedSession(updatedSession);
 
       if (!updatedSession || updatedSession.tabs.length === 0) {
