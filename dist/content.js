@@ -2008,8 +2008,6 @@
                         <div class="help-section-title">Navigation</div>
                         <div class="help-item"><kbd>j</kbd> <span>Move down</span></div>
                         <div class="help-item"><kbd>k</kbd> <span>Move up</span></div>
-                        <div class="help-item"><kbd>gg</kbd> <span>Go to top</span></div>
-                        <div class="help-item"><kbd>G</kbd> <span>Go to bottom</span></div>
                     </div>
                     <div class="help-section">
                         <div class="help-section-title">Sessions</div>
@@ -2093,6 +2091,8 @@
       m.onPush((push) => {
         if (push.type === "TOGGLE_UI") {
           void handleToggleUI(push.selectSessionFor ?? null);
+        } else if (push.type === "CLEAN_EXIT") {
+          void cleanExit();
         } else if (push.type === "PROMPT_NEW_SESSION") {
           void handlePromptNewSession(push.addAllTabs ?? false);
         } else if (push.type === "SHOW_TOAST") {
@@ -2100,6 +2100,10 @@
         }
       });
     });
+  }
+  async function cleanExit() {
+    const { sendMessage: sendMessage2 } = await Promise.resolve().then(() => (init_messaging(), messaging_exports));
+    await sendMessage2({ type: "CLEAN_EXIT" });
   }
   async function handleToggleUI(selectSessionFor2) {
     const { getVisible: getVisible2, setVisible: setVisible2, setSelectSessionFor: setSelectSessionFor2 } = await Promise.resolve().then(() => (init_state(), state_exports));

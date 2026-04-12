@@ -13,6 +13,6 @@ export const MAX_WRITES_PER_HOUR = 1800;
 export const COMMANDS = {
   TOGGLE_UI: 'toggle-ui',
   ADD_ALL_TO_NEW_SESSION: 'add-all-to-new-session',
-  ADD_ALL_TO_SESSION: 'add-all-to-session',
+  CLEAN_EXIT: 'clean-exit',
   ADD_TAB_TO_SESSION: 'add-tab-to-session',
 } as const;

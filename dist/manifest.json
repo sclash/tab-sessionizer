@@ -36,11 +36,11 @@
 			},
 			"description": "Add all tabs to new session"
 		},
-		"add-all-to-session": {
+		"clean-exit": {
 			"suggested_key": {
-				"default": "Alt+A"
+				"default": "Ctrl+Shift+Q"
 			},
-			"description": "Add all tabs to current session"
+			"description": "Ungroup all tabs and close window"
 		},
 		"add-tab-to-session": {
 			"suggested_key": {
