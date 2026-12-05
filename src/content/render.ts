@@ -10,6 +10,7 @@ import {
   updateHeaderTitle,
   updateActiveSessionBadge,
   updateSortBadge,
+  updateFooterHints,
 } from './ui/indicators.js';
 
 export function render(): void {
@@ -51,6 +52,7 @@ export function render(): void {
   }
 
   updateViewBadge(view);
+  updateFooterHints(view);
   updateActiveSessionBadge(activeSession?.name ?? null);
   updateSortBadge(state.getSortBy());
 }

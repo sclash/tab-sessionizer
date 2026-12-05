@@ -24,6 +24,7 @@ Refer to the `manifest.json` file `"commands"` section
 
 - `Esc` to exit `insert` mode and switch to `normal` mode (default should be `normal` mode when the UI is first toggled)
 - `i` to enter `insert` mode from `normal` mode
+- `q` in `normal` mode to close the UI
 - `?` in `normal` mode to display shortocuts commands
 - `Enter` in `normal` should open the session under selction in the currently open browser window
 - `O` in `normal` should open the session under selction in a new browser window
@@ -39,6 +40,13 @@ Refer to the `manifest.json` file `"commands"` section
 - `o` in `normal` should open the tab under selection in the current browser window, without adding it to a session if a session is currently open
 - `dd` in `normal` delete the tab under selction from the sesssion, it should ask for confirmation before deleting it
 - `ff` in `normal` I want to search all through all the tabs saved in all the sessions. The session name the tab belongs to should be displayed while searching
+
+### Help window (`?`)
+The help window uses the same vim logic as the main UI:
+- `j` / `k` in `normal` mode move the shortcut selection
+- `i` in `normal` mode enters `insert` mode to filter shortcuts by name/description
+- `Esc` in `insert` mode returns to `normal`; `Esc` (or `?`) in `normal` mode closes the help window
+- `q` closes the whole UI
 
 ## Note
 

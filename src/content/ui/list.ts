@@ -1,5 +1,169 @@
 import type { Session, SessionTab, SearchResult } from '../../shared/types.js';
 
+/* ------------------------------------------------------------------ *
+ * Keyed list reconciliation
+ *
+ * Rebuilding the whole <ul> with innerHTML on every render destroys the
+ * favicon <img> nodes; even when the bytes are cached the browser has to
+ * decode and repaint them, which shows up as the icons "blinking" while
+ * scrolling. We keep the row (and its <img>) nodes alive and only patch
+ * what changed, so favicons are never re-fetched on selection moves.
+ * ------------------------------------------------------------------ */
+
+type ItemSpec = {
+  key: string;
+  create: () => HTMLLIElement;
+  update: (li: HTMLLIElement) => void;
+};
+
+type ListState = {
+  view: string;
+  nodes: Map<string, HTMLLIElement>;
+};
+
+const listStates = new WeakMap<HTMLUListElement, ListState>();
+
+function reconcile(ul: HTMLUListElement, view: string, specs: ItemSpec[]): void {
+  let state = listStates.get(ul);
+  if (!state || state.view !== view) {
+    ul.textContent = '';
+    state = { view, nodes: new Map() };
+    listStates.set(ul, state);
+  }
+
+  const next = new Map<string, HTMLLIElement>();
+  let cursor: Element | null = ul.firstElementChild;
+
+  for (const spec of specs) {
+    let li = state.nodes.get(spec.key);
+    if (!li) {
+      li = spec.create();
+    }
+    spec.update(li);
+    next.set(spec.key, li);
+
+    // Only touch the DOM when the row is missing or out of order — moving
+    // unchanged rows around on every keypress is pure churn.
+    if (cursor === li) {
+      cursor = cursor.nextElementSibling;
+    } else {
+      ul.insertBefore(li, cursor);
+    }
+  }
+
+  // Drop rows that are no longer part of the list.
+  while (cursor) {
+    const nextCursor = cursor.nextElementSibling;
+    cursor.remove();
+    cursor = nextCursor;
+  }
+
+  state.nodes = next;
+}
+
+function createEl<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function setText(node: Element | null, text: string): void {
+  if (node && node.textContent !== text) node.textContent = text;
+}
+
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
+function createFavicon(className: string): HTMLImageElement {
+  const img = document.createElement('img');
+  img.className = className;
+  img.alt = '';
+  img.draggable = false;
+  return img;
+}
+
+function setFavicon(img: HTMLImageElement, url: string | undefined): void {
+  const src = url ?? '';
+
+  if (!src) {
+    img.removeAttribute('src');
+    return;
+  }
+
+  // Do not retry a favicon the browser already failed to load — retrying on
+  // every keystroke would flicker the slot and hammer the network.
+  if (img.dataset.failed === src) return;
+  if (img.getAttribute('src') === src) return;
+
+  img.onerror = () => {
+    img.dataset.failed = src;
+    img.removeAttribute('src');
+  };
+  img.src = src;
+}
+
+function syncPreview(preview: HTMLElement, tabs: SessionTab[]): void {
+  const shown = tabs.slice(0, 3);
+  const images = Array.from(preview.querySelectorAll<HTMLImageElement>('img'));
+
+  shown.forEach((tab, i) => {
+    let img = images[i];
+    if (!img) {
+      img = createFavicon('');
+      const moreEl = preview.querySelector('.more-tabs');
+      preview.insertBefore(img, moreEl);
+    }
+    setFavicon(img, tab.favIconUrl);
+  });
+
+  for (let i = shown.length; i < images.length; i++) {
+    images[i]?.remove();
+  }
+
+  const overflow = tabs.length > 3 ? `+${tabs.length - 3}` : '';
+  let more = preview.querySelector<HTMLElement>('.more-tabs');
+  if (!overflow) {
+    more?.remove();
+  } else {
+    if (!more) {
+      more = createEl('span', 'more-tabs');
+      preview.appendChild(more);
+    }
+    setText(more, overflow);
+  }
+}
+
+function scrollActiveIntoView(ul: HTMLUListElement): void {
+  const active = ul.querySelector<HTMLElement>('li.active');
+  if (!active) return;
+
+  // Scroll only the list viewport, clamped to its real bounds. scrollIntoView()
+  // walks every scrollable ancestor (including the page) and fights the smooth
+  // wheel/keyboard scroll, which is another source of the "blinking" feel.
+  const edge = 4;
+  const itemTop = active.offsetTop;
+  const itemBottom = itemTop + active.offsetHeight;
+  const viewTop = ul.scrollTop;
+  const viewBottom = viewTop + ul.clientHeight;
+  const maxScroll = Math.max(0, ul.scrollHeight - ul.clientHeight);
+
+  if (itemTop < viewTop + edge) {
+    ul.scrollTop = Math.max(0, Math.min(itemTop - edge, maxScroll));
+  } else if (itemBottom > viewBottom - edge) {
+    ul.scrollTop = Math.min(itemBottom - ul.clientHeight + edge, maxScroll);
+  }
+}
+
 export function renderSessionList(
   sessions: Session[],
   selectedIndex: number,
@@ -18,75 +182,64 @@ export function buildSessionListItems(
   openSessionIds: string[],
   onSelect: (index: number) => void
 ): void {
-  ul.innerHTML = '';
-
   if (sessions.length === 0) {
-    const li = document.createElement('li');
-    li.className = 'empty-message';
-    li.textContent = 'No sessions saved. Press Alt+N to create one.';
-    ul.appendChild(li);
+    reconcile(ul, 'sessions', [
+      {
+        key: '@empty',
+        create: () => createEl('li', 'empty-message', 'No sessions saved. Press Alt+N to create one.'),
+        update: () => {},
+      },
+    ]);
     return;
   }
 
-  sessions.forEach((item, i) => {
-    const li = document.createElement('li');
-    li.className = i === selectedIndex ? 'active' : '';
+  const specs: ItemSpec[] = sessions.map((item, i) => ({
+    key: `s:${item.id}`,
+    create: () => {
+      const li = createEl('li');
+      const info = createEl('div', 'session-info');
+      info.appendChild(createEl('div', 'session-name'));
 
-    const info = document.createElement('div');
-    info.className = 'session-info';
+      const meta = createEl('div', 'session-meta');
+      meta.appendChild(createEl('span', 'session-meta-count'));
+      meta.appendChild(createEl('span', 'session-badge'));
+      info.appendChild(meta);
 
-    const name = document.createElement('div');
-    name.className = 'session-name';
-    name.textContent = item.name;
+      li.appendChild(info);
+      li.appendChild(createEl('div', 'tab-preview'));
+      return li;
+    },
+    update: (li) => {
+      li.className = i === selectedIndex ? 'active' : '';
+      li.onclick = () => onSelect(i);
 
-    const meta = document.createElement('div');
-    meta.className = 'session-meta';
-    meta.textContent = `${item.tabs.length} tab${item.tabs.length !== 1 ? 's' : ''}`;
+      setText(li.querySelector('.session-name'), item.name);
+      setText(
+        li.querySelector('.session-meta-count'),
+        `${item.tabs.length} tab${item.tabs.length === 1 ? '' : 's'}`
+      );
 
-    if (activeSessionId && activeSessionId === item.id) {
-      const activeBadge = document.createElement('span');
-      activeBadge.className = 'active-badge';
-      activeBadge.textContent = 'ACTIVE';
-      meta.appendChild(activeBadge);
-    } else if (openSessionIds.includes(item.id)) {
-      const openBadge = document.createElement('span');
-      openBadge.className = 'open-badge';
-      openBadge.textContent = 'OPEN';
-      meta.appendChild(openBadge);
-    }
-
-    info.appendChild(name);
-    info.appendChild(meta);
-    li.appendChild(info);
-
-    if (item.tabs.length > 0) {
-      const preview = document.createElement('div');
-      preview.className = 'tab-preview';
-      const previewTabs = item.tabs.slice(0, 3);
-      previewTabs.forEach(tab => {
-        const img = document.createElement('img');
-        img.src = tab.favIconUrl || '';
-        img.alt = '';
-        img.onerror = () => { img.style.display = 'none'; };
-        preview.appendChild(img);
-      });
-      if (item.tabs.length > 3) {
-        const more = document.createElement('span');
-        more.className = 'more-tabs';
-        more.textContent = `+${item.tabs.length - 3}`;
-        preview.appendChild(more);
+      const badge = li.querySelector<HTMLElement>('.session-badge');
+      if (badge) {
+        if (activeSessionId && activeSessionId === item.id) {
+          badge.className = 'session-badge active';
+          setText(badge, 'ACTIVE');
+        } else if (openSessionIds.includes(item.id)) {
+          badge.className = 'session-badge open';
+          setText(badge, 'OPEN');
+        } else {
+          badge.className = 'session-badge';
+          setText(badge, '');
+        }
       }
-      li.appendChild(preview);
-    }
 
-    li.onclick = () => onSelect(i);
-    ul.appendChild(li);
-  });
+      const preview = li.querySelector<HTMLElement>('.tab-preview');
+      if (preview) syncPreview(preview, item.tabs);
+    },
+  }));
 
-  const activeItem = ul.querySelector<HTMLElement>('li.active');
-  if (activeItem) {
-    activeItem.scrollIntoView({ block: 'nearest' });
-  }
+  reconcile(ul, 'sessions', specs);
+  scrollActiveIntoView(ul);
 }
 
 export function buildTabListItems(
@@ -96,54 +249,43 @@ export function buildTabListItems(
   view: 'tabs' | 'search',
   onSelect: (index: number) => void
 ): void {
-  ul.innerHTML = '';
-
   if (tabs.length === 0) {
-    const li = document.createElement('li');
-    li.className = 'empty-message';
-    li.textContent = 'No tabs in this session';
-    ul.appendChild(li);
+    reconcile(ul, `tabs:${view}`, [
+      {
+        key: '@empty',
+        create: () => createEl('li', 'empty-message', 'No tabs in this session'),
+        update: () => {},
+      },
+    ]);
     return;
   }
 
-  tabs.forEach((item, i) => {
-    const li = document.createElement('li');
-    li.className = i === selectedIndex ? 'active' : '';
+  const specs: ItemSpec[] = tabs.map((item, i) => ({
+    key: `t:${i}:${item.url}`,
+    create: () => {
+      const li = createEl('li');
+      li.appendChild(createFavicon('favicon'));
 
-    const img = document.createElement('img');
-    img.src = item.favIconUrl || '';
-    img.alt = '';
-    img.onerror = () => { img.style.display = 'none'; };
+      const info = createEl('div', 'tab-info');
+      info.appendChild(createEl('div', 'tab-title'));
+      info.appendChild(createEl('div', 'tab-url'));
+      li.appendChild(info);
+      return li;
+    },
+    update: (li) => {
+      li.className = i === selectedIndex ? 'active' : '';
+      li.onclick = () => onSelect(i);
 
-    const info = document.createElement('div');
-    info.className = 'tab-info';
+      const img = li.querySelector<HTMLImageElement>('.favicon');
+      if (img) setFavicon(img, item.favIconUrl);
 
-    const title = document.createElement('div');
-    title.className = 'tab-title';
-    title.textContent = item.title;
+      setText(li.querySelector('.tab-title'), item.title);
+      setText(li.querySelector('.tab-url'), hostnameOf(item.url));
+    },
+  }));
 
-    const url = document.createElement('div');
-    url.className = 'tab-url';
-    try {
-      url.textContent = new URL(item.url).hostname;
-    } catch {
-      url.textContent = item.url;
-    }
-
-    info.appendChild(title);
-    info.appendChild(url);
-
-    li.appendChild(img);
-    li.appendChild(info);
-
-    li.onclick = () => onSelect(i);
-    ul.appendChild(li);
-  });
-
-  const activeItem = ul.querySelector<HTMLElement>('li.active');
-  if (activeItem) {
-    activeItem.scrollIntoView({ block: 'nearest' });
-  }
+  reconcile(ul, `tabs:${view}`, specs);
+  scrollActiveIntoView(ul);
 }
 
 export function buildSearchResultItems(
@@ -152,59 +294,44 @@ export function buildSearchResultItems(
   selectedIndex: number,
   onSelect: (index: number) => void
 ): void {
-  ul.innerHTML = '';
-
   if (results.length === 0) {
-    const li = document.createElement('li');
-    li.className = 'empty-message';
-    li.textContent = 'No tabs found';
-    ul.appendChild(li);
+    reconcile(ul, 'search', [
+      {
+        key: '@empty',
+        create: () => createEl('li', 'empty-message', 'No tabs found'),
+        update: () => {},
+      },
+    ]);
     return;
   }
 
-  results.forEach((item, i) => {
-    const li = document.createElement('li');
-    li.className = i === selectedIndex ? 'active' : '';
+  const specs: ItemSpec[] = results.map((item, i) => ({
+    key: `r:${i}:${item.sessionId}:${item.url}`,
+    create: () => {
+      const li = createEl('li');
+      li.appendChild(createFavicon('favicon'));
 
-    const img = document.createElement('img');
-    img.src = item.favIconUrl || '';
-    img.alt = '';
-    img.onerror = () => { img.style.display = 'none'; };
+      const info = createEl('div', 'tab-info');
+      info.appendChild(createEl('div', 'tab-title'));
+      info.appendChild(createEl('div', 'tab-url'));
+      li.appendChild(info);
 
-    const info = document.createElement('div');
-    info.className = 'tab-info';
+      li.appendChild(createEl('span', 'session-tag'));
+      return li;
+    },
+    update: (li) => {
+      li.className = i === selectedIndex ? 'active' : '';
+      li.onclick = () => onSelect(i);
 
-    const title = document.createElement('div');
-    title.className = 'tab-title';
-    title.textContent = item.title;
+      const img = li.querySelector<HTMLImageElement>('.favicon');
+      if (img) setFavicon(img, item.favIconUrl);
 
-    const url = document.createElement('div');
-    url.className = 'tab-url';
-    try {
-      url.textContent = new URL(item.url).hostname;
-    } catch {
-      url.textContent = item.url;
-    }
+      setText(li.querySelector('.tab-title'), item.title);
+      setText(li.querySelector('.tab-url'), hostnameOf(item.url));
+      setText(li.querySelector('.session-tag'), item.sessionName ?? '');
+    },
+  }));
 
-    info.appendChild(title);
-    info.appendChild(url);
-
-    li.appendChild(img);
-    li.appendChild(info);
-
-    if (item.sessionName) {
-      const sessionTag = document.createElement('span');
-      sessionTag.className = 'session-tag';
-      sessionTag.textContent = item.sessionName;
-      li.appendChild(sessionTag);
-    }
-
-    li.onclick = () => onSelect(i);
-    ul.appendChild(li);
-  });
-
-  const activeItem = ul.querySelector<HTMLElement>('li.active');
-  if (activeItem) {
-    activeItem.scrollIntoView({ block: 'nearest' });
-  }
+  reconcile(ul, 'search', specs);
+  scrollActiveIntoView(ul);
 }

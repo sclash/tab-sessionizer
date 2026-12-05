@@ -7,7 +7,7 @@ export function updateModeBadge(mode: Mode): void {
   const modeIndicator = root.querySelector<HTMLElement>('.mode-indicator');
   if (modeIndicator) {
     modeIndicator.textContent = mode.toUpperCase();
-    modeIndicator.style.background = mode === 'insert' ? '#059669' : '#dc2626';
+    modeIndicator.classList.toggle('insert', mode === 'insert');
   }
 }
 
@@ -26,6 +26,21 @@ export function updateSortBadge(sortBy: SortMode): void {
   const sortIndicator = root.querySelector<HTMLElement>('.sort-indicator');
   if (sortIndicator) {
     sortIndicator.textContent = sortBy === 'recent' ? 'Sorted by: Recent' : 'Sorted by: A-Z';
+  }
+}
+
+const VIEW_HINTS: Record<View, string> = {
+  sessions: 'j/k move \u00b7 Enter open \u00b7 l tabs \u00b7 s sort \u00b7 q quit \u00b7 ? help',
+  tabs: 'j/k move \u00b7 Enter open \u00b7 h back \u00b7 q quit \u00b7 ? help',
+  search: 'j/k move \u00b7 Enter open \u00b7 h back \u00b7 q quit \u00b7 ? help',
+};
+
+export function updateFooterHints(view: View): void {
+  const root = getShadowRoot();
+  if (!root) return;
+  const hints = root.querySelector<HTMLElement>('.footer-hints');
+  if (hints) {
+    hints.textContent = VIEW_HINTS[view];
   }
 }
 

@@ -13,7 +13,7 @@ import {
   enterTabsView, exitTabsView, enterSearchView, exitSearchView,
   move, destroy,
 } from '../actions/navigation.js';
-import { toggleHelp, isHelpVisible } from '../ui/help-modal.js';
+import { toggleHelp, isHelpVisible, handleHelpNormalKey } from '../ui/help-modal.js';
 import { isConfirmVisible, executeConfirm, cancelConfirm } from '../ui/confirm-modal.js';
 import { isPromptVisible, executePrompt, cancelPrompt } from '../ui/prompt-modal.js';
 import { updateModeBadge } from '../ui/indicators.js';
@@ -143,15 +143,6 @@ function executeSingleKey(key: string): void {
  * Returns true if the key was handled (caller should preventDefault).
  */
 export async function handleNormalKey(key: string, _shiftKey: boolean): Promise<boolean> {
-  // Help modal takes priority
-  if (isHelpVisible()) {
-    const kl = key.toLowerCase();
-    if (kl === 'escape' || key === '?') {
-      toggleHelp();
-    }
-    return true;
-  }
-
   // Confirm modal takes priority
   if (isConfirmVisible()) {
     const kl = key.toLowerCase();
@@ -171,6 +162,19 @@ export async function handleNormalKey(key: string, _shiftKey: boolean): Promise<
     } else if (kl === 'enter') {
       executePrompt();
     }
+    return true;
+  }
+
+  // 'q' closes the UI from any normal-mode view, including the help window.
+  if (key.toLowerCase() === 'q') {
+    resetBuffer();
+    destroy();
+    return true;
+  }
+
+  // Help window has its own vim navigation/filter loop.
+  if (isHelpVisible()) {
+    handleHelpNormalKey(key);
     return true;
   }
 

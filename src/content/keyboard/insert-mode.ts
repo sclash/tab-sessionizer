@@ -4,6 +4,7 @@ import { getShadowRoot } from '../ui/shadow-root.js';
 import { focusHiddenInput } from '../hidden-input.js';
 import { move } from '../actions/navigation.js';
 import { handleEnter } from '../actions/tab-actions.js';
+import { isHelpVisible, handleHelpInsertKey } from '../ui/help-modal.js';
 
 export function activateInsertMode(): void {
   const root = getShadowRoot();
@@ -35,6 +36,12 @@ function updateCaretBlock(text: string): void {
  * intercepting), so we drive the shadow search input manually here.
  */
 export function handleInsertKey(key: string): void {
+  // The help window owns its own filter field and caret block.
+  if (isHelpVisible()) {
+    handleHelpInsertKey(key);
+    return;
+  }
+
   if (key === 'Escape') {
     setMode('normal');
     updateModeBadge('normal');
