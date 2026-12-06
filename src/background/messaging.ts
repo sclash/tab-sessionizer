@@ -6,7 +6,6 @@ import { updateIndicator } from './indicator.js';
 import { uuid } from '../shared/uuid.js';
 import { isPrivilegedUrl } from '../shared/url-filter.js';
 import { pickColor, openSessionTabs, openSessionInNewWindow as openSessionInNewWindowTabs, tryGetGroup, addTabToGroup } from './tab-groups.js';
-import { getVimiumId } from './vimium.js';
 import type { Session, SessionTab } from '../shared/types.js';
 
 /** Shared cleanup: deletes session record, clears active entries, ungroups tabs. */
@@ -654,22 +653,6 @@ async function handleMessage(
 				}
 			}
 			return ids;
-		}
-
-		case 'DISABLE_VIMIUM': {
-			const id = getVimiumId();
-			if (id !== null) {
-				try { await chrome.management.setEnabled(id, false); } catch { /* ignore */ }
-			}
-			return { success: true };
-		}
-
-		case 'ENABLE_VIMIUM': {
-			const id = getVimiumId();
-			if (id !== null) {
-				try { await chrome.management.setEnabled(id, true); } catch { /* ignore */ }
-			}
-			return { success: true };
 		}
 
 		case 'CLEAN_EXIT': {

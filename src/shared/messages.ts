@@ -26,8 +26,6 @@ export type Request =
 	| { type: 'OPEN_SEARCH_RESULT_TAB'; url: string; sessionId: string; windowId: number }
 	| { type: 'MOVE_TAB_TO_SESSION'; tab: SessionTab; fromSessionId: string; toSessionId: string; windowId: number }
 	| { type: 'GET_OPEN_SESSION_IDS' }
-	| { type: 'DISABLE_VIMIUM' }
-	| { type: 'ENABLE_VIMIUM' }
 	| { type: 'CLEAN_EXIT' };
 
 // ---- Per-request response types ----
@@ -54,8 +52,6 @@ export interface ResponseMap {
 	OPEN_SEARCH_RESULT_TAB: { action: 'focused' | 'opened_in_session' | 'opened_whole_session'; sessionName: string };
 	MOVE_TAB_TO_SESSION: { success: boolean; action?: 'focused' | 'opened_in_group' | 'moved_only'; error?: string };
 	GET_OPEN_SESSION_IDS: string[];
-	DISABLE_VIMIUM: { success: boolean };
-	ENABLE_VIMIUM: { success: boolean };
 	CLEAN_EXIT: { success: boolean };
 }
 

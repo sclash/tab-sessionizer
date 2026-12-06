@@ -37,16 +37,19 @@
 			"description": "Add all tabs to new session"
 		},
 		"clean-exit": {
-			"suggested_key": {
-				"default": "Ctrl+Shift+Q"
-			},
 			"description": "Ungroup all tabs and close window"
 		},
 		"add-tab-to-session": {
 			"suggested_key": {
 				"default": "Alt+T"
 			},
-			"description": "Add current tab to current session"
+			"description": "Add current tab to a session"
+		},
+		"add-tab-to-new-session": {
+			"suggested_key": {
+				"default": "Alt+Y"
+			},
+			"description": "Add current tab to a saved session"
 		}
 	},
 	"content_scripts": [
@@ -61,12 +64,9 @@
 		}
 	],
 	"permissions": [
-		"management",
 		"tabs",
 		"storage",
-		"commands",
 		"scripting",
-		"activeTab",
 		"tabGroups"
 	],
 	"host_permissions": [

@@ -20,7 +20,19 @@ function sendToTab(tabId: number, message: object): void {
 	});
 }
 
+async function toggleUiForTab(tab: chrome.tabs.Tab): Promise<void> {
+	if (!tab.id || !tab.url || isPrivilegedUrl(tab.url)) return;
+	const injected = await injectContentScript(tab.id);
+	if (!injected) return;
+	sendToTab(tab.id, { type: 'TOGGLE_UI' });
+}
+
 export function registerCommands(): void {
+	// The toolbar action and the Alt+W command both open/close the palette.
+	chrome.action.onClicked.addListener((tab) => {
+		void toggleUiForTab(tab);
+	});
+
 	chrome.commands.onCommand.addListener((command) => {
 		void (async () => {
 			const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

@@ -19,7 +19,6 @@ export function getTemplate(): string {
                             <div class="help-item"><kbd>Alt+N</kbd> <span>Add all open tabs to new session</span></div>
                             <div class="help-item"><kbd>Alt+T</kbd> <span>Add tab to session (then N if you want to create a new session)</span></div>
                             <div class="help-item"><kbd>Alt+Y</kbd> <span>Add tab to a saved session</span></div>
-                            <div class="help-item"><kbd>Ctrl+Shift+Q</kbd> <span>Deactivate sessions and close window</span></div>
                         </div>
                         <div class="help-section">
                             <div class="help-section-title">Navigation</div>

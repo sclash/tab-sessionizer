@@ -58,9 +58,13 @@ Sessions are in sync with the Google Account.
 - `?` in `normal` mode to display shortcuts (`j`/`k` move, `i` filters the help window)
 
 - `Alt+N` Add all tabs to a new session
-- `Alt+T` Add current tab to a new session
-- `Alt+Y` Add current tab to an existing session
-- `Ctrl+Shift+Q` Deactivate all sessions in the window and close it
+- `Alt+T` Add current tab to a session (press `N` in the picker to create a new one)
+- `Alt+Y` Add current tab to a saved session
+- Additional commands, such as clean exit, can be assigned at `chrome://extensions/shortcuts`
+
+## Privacy
+
+Sessions are stored in Chrome Sync; the extension has no analytics or external servers. See [PRIVACY.md](PRIVACY.md) for the full policy.
 
 ## Note
 
