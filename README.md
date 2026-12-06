@@ -1,10 +1,8 @@
 # Tab Sessionizer - Chrome Extension
 
+[![Tab Sessionizer demo](screenshots/tab-sessionizer-demo.webp)](screenshots/tab-sessionizer-demo.mp4)
 
-
-https://github.com/user-attachments/assets/70f5dce8-c7a3-44b8-88f5-a6ac29f4a5b7
-
-
+*A 40-second keyboard-only tour: open the palette, navigate sessions, inspect tabs, search every saved tab, filter the help window, save a window as a session, and quit. Click the preview for the full-quality MP4.*
 
 ## Build
 
@@ -48,20 +46,23 @@ npm run typecheck
 ![](tab-sessionizer-128.png "Title")
 
 
-Google Chrome extensions to create and manage browsers sessions
-Sessions is in Sync with the Google Acccount
+Google Chrome extension to create and manage browser sessions.
+Sessions are in sync with the Google Account.
 
 
-- `Alt+W` to open/close the UI in `google-chrome` and `firerfox`
+- `Alt+W` to open/close the UI in `google-chrome` and `firefox`
 - `Esc` to exit `insert` mode and switch to `normal` mode
-- `?` in `normal` mode to display shortocuts commands
+- `q` in `normal` mode to close the UI
+- `j` / `k` move, `l` / `h` enter and leave a session
+- `Enter` opens the selected session; `ff` searches every saved tab
+- `?` in `normal` mode to display shortcuts (`j`/`k` move, `i` filters the help window)
 
-- `Alt+N` Add all tab to New session
-- `Alt+T` Add current tab to new session
-- `Alt+Y` Add current tab to current session
+- `Alt+N` Add all tabs to a new session
+- `Alt+T` Add current tab to a new session
+- `Alt+Y` Add current tab to an existing session
 - `Ctrl+Shift+Q` Deactivate all sessions in the window and close it
 
 ## Note
 
-Some of the keybindings might conflict with some of other extensions asuch as [vimium](https://chromewebstore.google.com/detail/vimium/dbepggeogbaibhgnhhndojpepiihcmeb) 
-- In `chrome` the `vimium` is handled specifically as it is another extension that I use
+Some of the keybindings might conflict with other extensions such as [vimium](https://chromewebstore.google.com/detail/vimium/dbepggeogbaibhgnhhndojpepiihcmeb)
+- In `chrome` `vimium` is handled specifically as it is another extension that I use

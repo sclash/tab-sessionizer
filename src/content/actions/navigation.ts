@@ -5,6 +5,7 @@ import { destroyShadowRoot, getShadowRoot } from '../ui/shadow-root.js';
 import { render } from '../render.js';
 import { removeHiddenInput } from '../hidden-input.js';
 import { activateInsertMode, deactivateInsertMode } from '../keyboard/insert-mode.js';
+import { updateModeBadge } from '../ui/indicators.js';
 import { resetHelpState } from '../ui/help-modal.js';
 
 function clearSearchInput(): void {
@@ -49,6 +50,7 @@ export function enterSearchView(): void {
   state.setMode('insert');
   clearSearchInput();
   activateInsertMode();
+  updateModeBadge('insert');
 
   // Show all tabs initially (empty query)
   const results = searchAllTabs('', state.getSessions());
@@ -64,6 +66,7 @@ export function exitSearchView(): void {
   state.setSelected(0);
   state.setMode('normal');
   deactivateInsertMode();
+  updateModeBadge('normal');
   clearSearchInput();
   render();
 }

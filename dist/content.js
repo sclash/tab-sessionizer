@@ -2187,6 +2187,7 @@
     setMode("insert");
     clearSearchInput();
     activateInsertMode();
+    updateModeBadge("insert");
     const results = searchAllTabs("", getSessions());
     setSearchResults(results);
     render();
@@ -2198,6 +2199,7 @@
     setSelected(0);
     setMode("normal");
     deactivateInsertMode();
+    updateModeBadge("normal");
     clearSearchInput();
     render();
   }
@@ -2242,6 +2244,7 @@
       init_render();
       init_hidden_input();
       init_insert_mode();
+      init_indicators();
       init_help_modal();
     }
   });
