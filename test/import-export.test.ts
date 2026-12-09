@@ -3,7 +3,7 @@ import { installChromeMock } from './mock-chrome.js';
 import { importSessions } from '../src/background/import-export.js';
 import { readSession, listSessions, writeSession } from '../src/background/session-store.js';
 import type { Session } from '../src/shared/types.js';
-import type { ImportedSession } from '../src/shared/session-yaml.js';
+import type { ImportedSession } from '../src/shared/session-json.js';
 
 function makeSession(overrides: Partial<Session> = {}): Session {
   return {
@@ -20,7 +20,7 @@ function makeSession(overrides: Partial<Session> = {}): Session {
 function makeImport(overrides: Partial<ImportedSession> = {}): ImportedSession {
   return {
     name: 'Work',
-    tabs: [{ url: 'https://new.example/', title: 'New', favIconUrl: '', index: 0 }],
+    tabs: [{ url: 'https://new.example/', title: '', favIconUrl: '', index: 0 }],
     ...overrides,
   };
 }
@@ -43,29 +43,39 @@ describe('importSessions — merge mode', () => {
     expect(session?.tabs.map(tab => tab.url)).toEqual(['https://new.example/']);
   });
 
-  it('updates an existing session matched by id', async () => {
+  it('updates an existing session with the same name', async () => {
     await writeSession(makeSession());
 
-    const summary = await importSessions([makeImport({ id: 'existing-1', name: 'Work renamed' })], 'merge');
+    const summary = await importSessions([makeImport()], 'merge');
 
     expect(summary.updated).toBe(1);
     expect(summary.created).toBe(0);
 
     const updated = await readSession('existing-1');
-    expect(updated?.name).toBe('Work renamed');
+    expect(updated?.name).toBe('Work');
     expect(updated?.tabs.map(tab => tab.url)).toEqual(['https://new.example/']);
+  });
+
+  it('preserves createdAt, lastUsed and color when updating', async () => {
+    await writeSession(makeSession());
+
+    await importSessions([makeImport()], 'merge');
+
+    const updated = await readSession('existing-1');
     expect(updated?.createdAt).toBe(1000);
+    expect(updated?.lastUsed).toBe(2000);
     expect(updated?.color).toBe('blue');
   });
 
-  it('matches an existing session by name when the id is unknown', async () => {
+  it('creates a new session when no name matches', async () => {
     await writeSession(makeSession());
 
-    const summary = await importSessions([makeImport({ id: 'from-another-machine' })], 'merge');
+    const summary = await importSessions([makeImport({ name: 'Work renamed' })], 'merge');
 
-    expect(summary.updated).toBe(1);
+    expect(summary.created).toBe(1);
+    expect(summary.updated).toBe(0);
     expect(await readSession('existing-1')).not.toBeNull();
-    expect(await readSession('from-another-machine')).toBeNull();
+    expect((await listSessions()).map(session => session.name)).toEqual(['Work', 'Work renamed']);
   });
 
   it('keeps unrelated sessions', async () => {
@@ -77,14 +87,6 @@ describe('importSessions — merge mode', () => {
     expect(summary.updated).toBe(1);
     expect(summary.deleted).toBe(0);
     expect(await readSession('existing-2')).not.toBeNull();
-  });
-
-  it('applies colors supplied in the YAML', async () => {
-    await writeSession(makeSession());
-
-    await importSessions([makeImport({ color: 'red' })], 'merge');
-
-    expect((await readSession('existing-1'))?.color).toBe('red');
   });
 });
 
@@ -141,10 +143,7 @@ describe('importSessions — validation', () => {
   it('skips an import that would update the same existing session twice', async () => {
     await writeSession(makeSession());
 
-    const summary = await importSessions(
-      [makeImport({ id: 'existing-1' }), makeImport({ name: 'Work' })],
-      'merge',
-    );
+    const summary = await importSessions([makeImport(), makeImport()], 'merge');
 
     expect(summary.updated).toBe(1);
     expect(summary.skipped).toBe(1);

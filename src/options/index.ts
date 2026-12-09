@@ -1,6 +1,6 @@
 import { sendMessage } from '../shared/messages.js';
-import type { YamlIssue } from '../shared/session-yaml.js';
-import { parseSessionsYaml, SessionYamlError, sessionsToYaml } from '../shared/session-yaml.js';
+import type { ParseIssue } from '../shared/session-json.js';
+import { parseSessionsJson, SessionJsonError, sessionsToJson } from '../shared/session-json.js';
 import type { ImportMode } from '../shared/types.js';
 
 function el<T extends HTMLElement>(id: string): T {
@@ -28,7 +28,7 @@ function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-function setStatus(message: string, kind: StatusKind = 'info', issues: readonly YamlIssue[] = []): void {
+function setStatus(message: string, kind: StatusKind = 'info', issues: readonly ParseIssue[] = []): void {
   status.textContent = message;
   status.className = `status ${kind}`;
 
@@ -60,7 +60,7 @@ function isDirty(): boolean {
 
 function renderStats(): void {
   try {
-    const parsed = parseSessionsYaml(editor.value);
+    const parsed = parseSessionsJson(editor.value);
     const tabCount = parsed.sessions.reduce((sum, session) => sum + session.tabs.length, 0);
     const errorCount = parsed.issues.filter(issue => issue.severity === 'error').length;
     stats.classList.toggle('error', errorCount > 0);
@@ -71,16 +71,16 @@ function renderStats(): void {
     ].join(' \u00b7 ');
   } catch {
     stats.classList.add('error');
-    stats.textContent = 'YAML parse error';
+    stats.textContent = 'JSON parse error';
   }
 }
 
-/** Fetches sessions from the background and resets the editor to canonical YAML. */
+/** Fetches sessions from the background and resets the editor to canonical JSON. */
 async function load(announce: boolean): Promise<void> {
   try {
     const sessions = await sendMessage({ type: 'GET_SESSIONS' });
     const tabCount = sessions.reduce((sum, session) => sum + session.tabs.length, 0);
-    loadedText = sessionsToYaml(sessions);
+    loadedText = sessionsToJson(sessions);
     editor.value = loadedText;
     renderStats();
     if (announce) {
@@ -96,14 +96,14 @@ function errorMessage(err: unknown): string {
 }
 
 async function apply(): Promise<void> {
-  let parsed: ReturnType<typeof parseSessionsYaml>;
+  let parsed: ReturnType<typeof parseSessionsJson>;
   try {
-    parsed = parseSessionsYaml(editor.value);
+    parsed = parseSessionsJson(editor.value);
   } catch (err) {
-    if (err instanceof SessionYamlError) {
+    if (err instanceof SessionJsonError) {
       setStatus(err.message, 'error', err.issues);
     } else {
-      setStatus(`Could not parse session.yaml: ${errorMessage(err)}`, 'error');
+      setStatus(`Could not parse session.json: ${errorMessage(err)}`, 'error');
     }
     return;
   }
@@ -111,7 +111,7 @@ async function apply(): Promise<void> {
   const parseErrors = parsed.issues.filter(issue => issue.severity === 'error');
   if (parseErrors.length > 0) {
     setStatus(
-      `Nothing imported — fix ${plural(parseErrors.length, 'error')} in the YAML first.`,
+      `Nothing imported — fix ${plural(parseErrors.length, 'error')} in the JSON first.`,
       'error',
       parsed.issues,
     );
@@ -123,7 +123,7 @@ async function apply(): Promise<void> {
   if (mode === 'replace') {
     const confirmed = window.confirm(
       `Replace all saved sessions with the ${plural(parsed.sessions.length, 'session')} in the editor?\n\n` +
-      'Any saved session that is not listed in the YAML will be deleted.',
+      'Any saved session that is not listed in the JSON will be deleted.',
     );
     if (!confirmed) {
       setStatus('Import cancelled. Nothing was changed.', 'info');
@@ -141,7 +141,7 @@ async function apply(): Promise<void> {
       mode,
     });
 
-    const importIssues: YamlIssue[] = summary.errors.map(message => ({
+    const importIssues: ParseIssue[] = summary.errors.map(message => ({
       path: 'import',
       message,
       severity: 'error',
@@ -170,28 +170,28 @@ async function apply(): Promise<void> {
 }
 
 function download(): void {
-  const blob = new Blob([editor.value], { type: 'text/yaml;charset=utf-8' });
+  const blob = new Blob([editor.value], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'session.yaml';
+  anchor.download = 'session.json';
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus('Downloaded session.yaml.', 'success');
+  setStatus('Downloaded session.json.', 'success');
 }
 
 async function copy(): Promise<void> {
   try {
     await navigator.clipboard.writeText(editor.value);
-    setStatus('Copied session.yaml to the clipboard.', 'success');
+    setStatus('Copied session.json to the clipboard.', 'success');
   } catch {
     editor.focus();
     editor.select();
     const copied = document.execCommand('copy');
     editor.setSelectionRange(0, 0);
-    setStatus(copied ? 'Copied session.yaml to the clipboard.' : 'Could not copy to the clipboard.', copied ? 'success' : 'error');
+    setStatus(copied ? 'Copied session.json to the clipboard.' : 'Could not copy to the clipboard.', copied ? 'success' : 'error');
   }
 }
 
@@ -200,7 +200,7 @@ function readFile(file: File): void {
     try {
       editor.value = await file.text();
       renderStats();
-      setStatus(`Loaded ${file.name}. Review the YAML, then press Apply YAML.`);
+      setStatus(`Loaded ${file.name}. Review the JSON, then press Apply JSON.`);
     } catch (err) {
       setStatus(`Could not read ${file.name}: ${errorMessage(err)}`, 'error');
     }

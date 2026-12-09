@@ -258,31 +258,31 @@
       <img src="tab-sessionizer-48.png" alt="">
       <div>
         <h1>Tab Sessionizer</h1>
-        <p>Settings &middot; export, edit and import sessions via session.yaml</p>
+        <p>Settings &middot; export, edit and import sessions via session.json</p>
       </div>
     </header>
 
-    <section class="card" aria-labelledby="yaml-title">
+    <section class="card" aria-labelledby="json-title">
       <div class="card-head">
-        <h2 id="yaml-title">session.yaml</h2>
+        <h2 id="json-title">session.json</h2>
         <span class="stats" id="stats">Loading&hellip;</span>
       </div>
       <p class="hint">
         The editor below mirrors your saved sessions. Edit it and press
-        <kbd>Apply YAML</kbd> to write the changes back to Chrome Sync.
+        <kbd>Apply JSON</kbd> to write the changes back to Chrome Sync.
       </p>
 
       <div class="toolbar">
         <button type="button" id="reload">Reload from storage</button>
-        <button type="button" id="download">Download session.yaml</button>
-        <button type="button" id="copy">Copy YAML</button>
+        <button type="button" id="download">Download session.json</button>
+        <button type="button" id="copy">Copy JSON</button>
         <label class="file-btn" for="file">Import from file&hellip;
-          <input type="file" id="file" accept=".yaml,.yml,text/yaml,text/x-yaml,text/plain" hidden>
+          <input type="file" id="file" accept=".json,application/json" hidden>
         </label>
       </div>
 
       <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off"
-        aria-label="session.yaml editor"></textarea>
+        aria-label="session.json editor"></textarea>
 
       <div class="apply-row">
         <label class="mode-label" for="mode">Import mode
@@ -291,7 +291,7 @@
             <option value="replace">Replace — also delete sessions not listed</option>
           </select>
         </label>
-        <button type="button" class="primary" id="apply">Apply YAML</button>
+        <button type="button" class="primary" id="apply">Apply JSON</button>
       </div>
 
       <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -299,23 +299,23 @@
 
       <details>
         <summary>Format reference</summary>
-        <pre>version: 1
-sessions:
-  - name: Work                  # required
-    id: 5f0c…                   # optional — keep it to update this session
-    color: blue                 # optional — grey blue red yellow green pink purple cyan orange
-    createdAt: 2026-12-09T10:00:00.000Z   # optional
-    lastUsed: 2026-12-09T10:00:00.000Z    # optional
-    tabs:
-      - url: https://example.com/
-        title: Example              # optional — derived from the URL when omitted
-        favIconUrl: https://example.com/favicon.ico   # optional
-        index: 0
-      - https://another.example/                     # shorthand for a URL-only tab
-
-# "Merge" matches an incoming session to an existing one by id first, then by
-# exact name. "Replace" additionally deletes any saved session that does not
-# appear in the file. Only http, https and file URLs can be imported.</pre>
+        <pre>{
+	"Work": [
+		"https://example.com/",
+		"https://another.example/"
+	],
+	"Reading": [
+		"https://news.ycombinator.com/"
+	]
+}</pre>
+        <p class="hint" style="margin-top: 10px; margin-bottom: 0;">
+          Session names are the keys and each value is a list of tab URLs.
+          Titles and favicons are derived from the URL when displayed, so they
+          do not need to be stored. <strong>Merge</strong> updates sessions with
+          the same name and adds the rest; <strong>Replace</strong> also deletes
+          saved sessions that do not appear in the file. Only <code>http</code>,
+          <code>https</code> and <code>file</code> URLs can be imported.
+        </p>
       </details>
     </section>
   </main>

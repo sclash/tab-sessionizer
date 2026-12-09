@@ -1,6 +1,6 @@
 import type { ImportMode, ImportSummary, Session } from '../shared/types.js';
-import type { ImportedSession } from '../shared/session-yaml.js';
-import { normalizeSessionsDocument } from '../shared/session-yaml.js';
+import type { ImportedSession } from '../shared/session-json.js';
+import { normalizeSessionsDocument } from '../shared/session-json.js';
 import { listSessions, writeSession } from './session-store.js';
 import { performDeleteSession } from './session-cleanup.js';
 import { getActiveSessions } from './active-sessions.js';
@@ -8,10 +8,10 @@ import { pickColor, tryGetGroup } from './tab-groups.js';
 import { uuid } from '../shared/uuid.js';
 
 /**
- * Imports sessions from a parsed session.yaml document.
+ * Imports sessions from a parsed session.json document.
  *
- * - merge:   sessions matching an existing id (or, failing that, an existing
- *            name) are updated in place; everything else is created.
+ * - merge:   sessions matching an existing name are updated in place;
+ *            everything else is created.
  * - replace: same matching, then any existing session not present in the
  *            import is deleted.
  */
@@ -31,7 +31,7 @@ export async function importSessions(
   // Defensive re-validation: message payloads can come from any extension context.
   let inputs: ImportedSession[];
   try {
-    const normalized = normalizeSessionsDocument(Array.isArray(rawSessions) ? rawSessions : []);
+    const normalized = normalizeSessionsDocument(rawSessions);
     inputs = normalized.sessions;
     for (const issue of normalized.issues) {
       if (issue.severity === 'error') {
@@ -39,7 +39,7 @@ export async function importSessions(
       }
     }
     if (normalized.issues.some(issue => issue.severity === 'error')) {
-      summary.skipped += rawSessions.length > 0 ? rawSessions.length : 1;
+      summary.skipped += Array.isArray(rawSessions) ? rawSessions.length : 1;
       return summary;
     }
   } catch (err) {
@@ -55,7 +55,6 @@ export async function importSessions(
   }
 
   const existing = await listSessions();
-  const byId = new Map(existing.map(session => [session.id, session]));
   const byName = new Map<string, Session>();
   for (const session of existing) {
     if (!byName.has(session.name)) byName.set(session.name, session);
@@ -66,9 +65,7 @@ export async function importSessions(
   const written: Session[] = [];
 
   for (const input of inputs) {
-    const idMatch = input.id !== undefined ? byId.get(input.id) : undefined;
-    const nameMatch = byName.get(input.name);
-    const target = idMatch ?? nameMatch;
+    const target = byName.get(input.name);
 
     if (target !== undefined && usedIds.has(target.id)) {
       summary.errors.push(`"${input.name}": matches a session that was already imported; skipped.`);
@@ -76,14 +73,14 @@ export async function importSessions(
       continue;
     }
 
-    const id = target?.id ?? input.id ?? uuid();
+    const id = target?.id ?? uuid();
     const session: Session = {
       id,
       name: input.name,
       tabs: input.tabs.map(tab => ({ ...tab })),
-      createdAt: target?.createdAt ?? input.createdAt ?? now,
-      lastUsed: input.lastUsed ?? target?.lastUsed ?? now,
-      color: input.color ?? target?.color ?? pickColor(id),
+      createdAt: target?.createdAt ?? now,
+      lastUsed: target?.lastUsed ?? now,
+      color: target?.color ?? pickColor(id),
     };
 
     // Mark a matched session as claimed before writing: if the write fails

@@ -1,5 +1,5 @@
 import type { Session, SessionTab, ActiveSessionEntry, ToastType, ImportMode, ImportSummary } from './types.js';
-import type { ImportedSession } from './session-yaml.js';
+import type { ImportedSession } from './session-json.js';
 
 // ---- Content → Background requests ----
 export type Request =
