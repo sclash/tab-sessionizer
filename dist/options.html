@@ -250,6 +250,35 @@
       font-size: 11px;
       color: var(--fg-bright);
     }
+
+    /* ── Scrollbar (minimal, inset handle) ─────────────────── */
+    /* 6px track, a 2px pill inset 2px from every edge so it floats
+       off the panel border; no stepper arrows. */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background-color: var(--border-active);
+      background-clip: padding-box;
+      border: 2px solid transparent;
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
   </style>
 </head>
 <body>

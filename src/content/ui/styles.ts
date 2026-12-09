@@ -443,36 +443,34 @@ export function getStyles(): string {
                 text-overflow: ellipsis;
             }
 
-            /* ── Custom scrollbar ───────────────────────────────────── */
+            /* ── Scrollbar (minimal, inset handle) ──────────────────── */
+            /* 6px track, a 2px pill inset 2px from every edge so it floats
+             * off the panel border; no stepper arrows. */
             ul::-webkit-scrollbar,
             .help-body::-webkit-scrollbar {
-                width: 10px;
+                width: 6px;
+                height: 6px;
             }
 
             ul::-webkit-scrollbar-track,
             .help-body::-webkit-scrollbar-track {
                 background: transparent;
-                margin: var(--pad-xs) 0;
             }
 
             ul::-webkit-scrollbar-thumb,
             .help-body::-webkit-scrollbar-thumb {
                 background-color: var(--border-active);
                 background-clip: padding-box;
-                border: 3px solid transparent;
+                border: 2px solid transparent;
                 border-radius: 999px;
-                transition: background-color var(--dur-fast) var(--ease);
             }
 
-            ul:hover::-webkit-scrollbar-thumb,
-            .help-body:hover::-webkit-scrollbar-thumb {
-                background-color: var(--fg-dim);
-            }
-
-            ul::-webkit-scrollbar-thumb:hover,
-            .help-body::-webkit-scrollbar-thumb:hover {
-                background-color: var(--fg-muted);
-                border-width: 2px;
+            /* Native stepper arrows — quickshell scrollbars have none. */
+            ul::-webkit-scrollbar-button,
+            .help-body::-webkit-scrollbar-button {
+                display: none;
+                width: 0;
+                height: 0;
             }
 
             ul::-webkit-scrollbar-corner,
