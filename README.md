@@ -79,7 +79,8 @@ saved session as a `session.yaml` document that you can edit in place.
   the file.
 
 Only `http`, `https` and `file` URLs can be imported. Errors and warnings are
-listed above the editor, and an import with errors is not applied.
+listed above the editor, and an import with errors is not applied. Tabs that
+have no saved `favIconUrl` fall back to `<origin>/favicon.ico` when displayed.
 
 ```yaml
 version: 1

@@ -1,4 +1,5 @@
 import type { Session, SessionTab, SearchResult } from '../../shared/types.js';
+import { fallbackFaviconUrl } from '../../shared/favicon.js';
 
 /* ------------------------------------------------------------------ *
  * Keyed list reconciliation
@@ -92,8 +93,8 @@ function createFavicon(className: string): HTMLImageElement {
   return img;
 }
 
-function setFavicon(img: HTMLImageElement, url: string | undefined): void {
-  const src = url ?? '';
+function setFavicon(img: HTMLImageElement, url: string | undefined, pageUrl?: string): void {
+  const src = url || (pageUrl !== undefined ? fallbackFaviconUrl(pageUrl) : '');
 
   if (!src) {
     img.removeAttribute('src');
@@ -123,7 +124,7 @@ function syncPreview(preview: HTMLElement, tabs: SessionTab[]): void {
       const moreEl = preview.querySelector('.more-tabs');
       preview.insertBefore(img, moreEl);
     }
-    setFavicon(img, tab.favIconUrl);
+    setFavicon(img, tab.favIconUrl, tab.url);
   });
 
   for (let i = shown.length; i < images.length; i++) {
@@ -277,7 +278,7 @@ export function buildTabListItems(
       li.onclick = () => onSelect(i);
 
       const img = li.querySelector<HTMLImageElement>('.favicon');
-      if (img) setFavicon(img, item.favIconUrl);
+      if (img) setFavicon(img, item.favIconUrl, item.url);
 
       setText(li.querySelector('.tab-title'), item.title);
       setText(li.querySelector('.tab-url'), hostnameOf(item.url));
@@ -324,7 +325,7 @@ export function buildSearchResultItems(
       li.onclick = () => onSelect(i);
 
       const img = li.querySelector<HTMLImageElement>('.favicon');
-      if (img) setFavicon(img, item.favIconUrl);
+      if (img) setFavicon(img, item.favIconUrl, item.url);
 
       setText(li.querySelector('.tab-title'), item.title);
       setText(li.querySelector('.tab-url'), hostnameOf(item.url));
