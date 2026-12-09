@@ -23,6 +23,17 @@ export interface Session {
   color: GroupColor;           // assigned on creation; stable for lifetime
 }
 
+export type ImportMode = 'merge' | 'replace';
+
+export interface ImportSummary {
+  mode: ImportMode;
+  created: number;
+  updated: number;
+  deleted: number;
+  skipped: number;
+  errors: string[];
+}
+
 export interface ActiveSessionEntry {
   readonly sessionId: string;
   groupId?: number;             // chrome tabGroups id; absent if user ungrouped

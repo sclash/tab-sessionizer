@@ -14,6 +14,7 @@ const buildOptions = {
   entryPoints: {
     background: join(ROOT, 'src/background/index.ts'),
     content: join(ROOT, 'src/content/index.ts'),
+    options: join(ROOT, 'src/options/index.ts'),
   },
   bundle: true,
   format: /** @type {const} */ ('iife'),
@@ -28,6 +29,7 @@ const buildOptions = {
 function copyStatics() {
   mkdirSync(join(ROOT, 'dist'), { recursive: true });
   copyFileSync(join(ROOT, 'manifest.json'), join(ROOT, 'dist/manifest.json'));
+  copyFileSync(join(ROOT, 'options.html'), join(ROOT, 'dist/options.html'));
   // Copy icons
   const iconsDir = join(ROOT, 'icons');
   if (existsSync(iconsDir)) {

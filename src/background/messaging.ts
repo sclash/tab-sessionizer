@@ -1,58 +1,14 @@
 import type { Request } from '../shared/messages.js';
 import { assertNever } from '../shared/messages.js';
-import { listSessions, writeSession, deleteSession, readSession, addTabIfNew } from './session-store.js';
-import { getActiveSessionEntry, setActiveSessionEntry, getActiveSessions, saveActiveSessions, findActiveSessionEntry, removeActiveSessionEntry } from './active-sessions.js';
+import { listSessions, writeSession, readSession, addTabIfNew } from './session-store.js';
+import { getActiveSessionEntry, setActiveSessionEntry, getActiveSessions, findActiveSessionEntry, removeActiveSessionEntry } from './active-sessions.js';
+import { performDeleteSession } from './session-cleanup.js';
+import { importSessions } from './import-export.js';
 import { updateIndicator } from './indicator.js';
 import { uuid } from '../shared/uuid.js';
 import { isPrivilegedUrl } from '../shared/url-filter.js';
 import { pickColor, openSessionTabs, openSessionInNewWindow as openSessionInNewWindowTabs, tryGetGroup, addTabToGroup } from './tab-groups.js';
 import type { Session, SessionTab } from '../shared/types.js';
-
-/** Shared cleanup: deletes session record, clears active entries, ungroups tabs. */
-async function performDeleteSession(sessionId: string): Promise<void> {
-	const sessionToDelete = await readSession(sessionId);
-	await deleteSession(sessionId);
-	const activeSessions = await getActiveSessions();
-	let changed = false;
-	for (const windowIdStr of Object.keys(activeSessions)) {
-		const winId = Number(windowIdStr);
-		const entries = activeSessions[winId] ?? [];
-		const matchingEntry = entries.find(e => e.sessionId === sessionId);
-		if (matchingEntry !== undefined) {
-			if (matchingEntry.groupId !== undefined) {
-				const group = await tryGetGroup(matchingEntry.groupId);
-				if (group !== null) {
-					const groupTabs = await chrome.tabs.query({ groupId: matchingEntry.groupId });
-					const tabIds = groupTabs.map(t => t.id).filter((id): id is number => id !== undefined);
-					if (tabIds.length > 0) {
-						try { await chrome.tabs.ungroup(tabIds as [number, ...number[]]); } catch { /* group may already be gone */ }
-					}
-				}
-			}
-			const remaining = entries.filter(e => e.sessionId !== sessionId);
-			if (remaining.length === 0) {
-				delete activeSessions[winId];
-			} else {
-				activeSessions[winId] = remaining;
-			}
-			changed = true;
-		}
-	}
-	if (changed) await saveActiveSessions(activeSessions);
-	// Fallback: dissolve any remaining tab groups with the session's name
-	if (sessionToDelete) {
-		try {
-			const namedGroups = await chrome.tabGroups.query({ title: sessionToDelete.name });
-			for (const group of namedGroups) {
-				const groupTabs = await chrome.tabs.query({ groupId: group.id });
-				const tabIds = groupTabs.map(t => t.id).filter((id): id is number => id !== undefined);
-				if (tabIds.length > 0) {
-					try { await chrome.tabs.ungroup(tabIds as [number, ...number[]]); } catch { /* ignore */ }
-				}
-			}
-		} catch { /* tabGroups API may not be available */ }
-	}
-}
 
 function tabToSessionTab(tab: chrome.tabs.Tab): SessionTab | null {
 	if (!tab.url || isPrivilegedUrl(tab.url)) return null;
@@ -654,6 +610,9 @@ async function handleMessage(
 			}
 			return ids;
 		}
+
+		case 'IMPORT_SESSIONS':
+			return importSessions(message.sessions, message.mode);
 
 		case 'CLEAN_EXIT': {
 			const windowId = sender.tab?.windowId;

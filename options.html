@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tab Sessionizer — Settings</title>
+  <link rel="icon" href="tab-sessionizer-32.png">
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-alt: #1e1e1e;
+      --bg-panel: #0a0a0a;
+      --fg: #bebebe;
+      --fg-muted: #8a8a8d;
+      --fg-dim: #555555;
+      --fg-bright: #eaeaea;
+      --border: #2a2a2a;
+      --border-active: #3a3a3a;
+      --accent: #eaeaea;
+      --warning: #d7a33d;
+      --critical: #d35f5f;
+      --success: #8fbf8f;
+      --radius: 7px;
+      --radius-sm: 4px;
+      --font: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      width: min(1000px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 32px 0 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    header img { width: 40px; height: 40px; }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--fg-bright);
+      letter-spacing: 0.01em;
+    }
+
+    header p {
+      color: var(--fg-muted);
+      font-size: 12px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fg-bright);
+    }
+
+    .stats {
+      font-size: 12px;
+      color: var(--fg-muted);
+      white-space: nowrap;
+    }
+
+    .stats.error { color: var(--critical); }
+
+    .hint {
+      color: var(--fg-muted);
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    button, .file-btn {
+      appearance: none;
+      border: 1px solid var(--border-active);
+      background: var(--bg-alt);
+      color: var(--fg);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-family: var(--font);
+      font-size: 12px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+    }
+
+    button:hover:not(:disabled), .file-btn:hover {
+      border-color: var(--fg-dim);
+      color: var(--fg-bright);
+    }
+
+    button:focus-visible, .file-btn:focus-within, select:focus-visible, textarea:focus-visible {
+      outline: 1px solid var(--fg-muted);
+      outline-offset: 1px;
+    }
+
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    button.primary {
+      border-color: var(--fg-muted);
+      color: var(--fg-bright);
+      background: #242424;
+    }
+
+    button.primary:hover:not(:disabled) { border-color: var(--fg); }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 380px;
+      resize: vertical;
+      background: #050505;
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-sm);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 12.5px;
+      line-height: 1.6;
+      padding: 14px;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    textarea::selection { background: #3a3a3a; }
+
+    .apply-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .mode-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    select {
+      background: var(--bg-alt);
+      color: var(--fg);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 12px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .status {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--fg-muted);
+      min-height: 1.5em;
+    }
+
+    .status.success { color: var(--success); }
+    .status.error { color: var(--critical); }
+    .status.warning { color: var(--warning); }
+    .status.info { color: var(--fg-muted); }
+
+    .issues {
+      list-style: none;
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      max-height: 180px;
+      overflow: auto;
+    }
+
+    .issues li { font-size: 12px; padding: 2px 0; }
+    .issues li.error { color: var(--critical); }
+    .issues li.warning { color: var(--warning); }
+    .issues .path { color: var(--fg-dim); margin-right: 6px; }
+
+    details {
+      margin-top: 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--fg-muted);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    summary:hover { color: var(--fg-bright); }
+
+    pre {
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #050505;
+      color: var(--fg-muted);
+      font-size: 12px;
+      line-height: 1.55;
+      overflow: auto;
+    }
+
+    kbd {
+      border: 1px solid var(--border-active);
+      border-radius: 3px;
+      padding: 0 4px;
+      font-family: var(--font);
+      font-size: 11px;
+      color: var(--fg-bright);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="tab-sessionizer-48.png" alt="">
+      <div>
+        <h1>Tab Sessionizer</h1>
+        <p>Settings &middot; export, edit and import sessions via session.yaml</p>
+      </div>
+    </header>
+
+    <section class="card" aria-labelledby="yaml-title">
+      <div class="card-head">
+        <h2 id="yaml-title">session.yaml</h2>
+        <span class="stats" id="stats">Loading&hellip;</span>
+      </div>
+      <p class="hint">
+        The editor below mirrors your saved sessions. Edit it and press
+        <kbd>Apply YAML</kbd> to write the changes back to Chrome Sync.
+      </p>
+
+      <div class="toolbar">
+        <button type="button" id="reload">Reload from storage</button>
+        <button type="button" id="download">Download session.yaml</button>
+        <button type="button" id="copy">Copy YAML</button>
+        <label class="file-btn" for="file">Import from file&hellip;
+          <input type="file" id="file" accept=".yaml,.yml,text/yaml,text/x-yaml,text/plain" hidden>
+        </label>
+      </div>
+
+      <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off"
+        aria-label="session.yaml editor"></textarea>
+
+      <div class="apply-row">
+        <label class="mode-label" for="mode">Import mode
+          <select id="mode">
+            <option value="merge">Merge — update matching, add new</option>
+            <option value="replace">Replace — also delete sessions not listed</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="apply">Apply YAML</button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+      <ul class="issues" id="issues" hidden></ul>
+
+      <details>
+        <summary>Format reference</summary>
+        <pre>version: 1
+sessions:
+  - name: Work                  # required
+    id: 5f0c…                   # optional — keep it to update this session
+    color: blue                 # optional — grey blue red yellow green pink purple cyan orange
+    createdAt: 2026-12-09T10:00:00.000Z   # optional
+    lastUsed: 2026-12-09T10:00:00.000Z    # optional
+    tabs:
+      - url: https://example.com/
+        title: Example
+        favIconUrl: https://example.com/favicon.ico   # optional
+        index: 0
+      - https://another.example/                     # shorthand for a URL-only tab
+
+# "Merge" matches an incoming session to an existing one by id first, then by
+# exact name. "Replace" additionally deletes any saved session that does not
+# appear in the file. Only http, https and file URLs can be imported.</pre>
+      </details>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>
