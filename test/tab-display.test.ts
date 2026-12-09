@@ -1,21 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { displayTitleFromUrl, fallbackFaviconUrl } from '../src/shared/tab-display.js';
+import { browserFaviconUrl, displayTitleFromUrl, siteFaviconUrl } from '../src/shared/tab-display.js';
 
-describe('fallbackFaviconUrl', () => {
+describe('browserFaviconUrl', () => {
+  it('builds a chrome _favicon URL for the page', () => {
+    expect(browserFaviconUrl('https://example.com/some/path?q=1')).toBe(
+      'chrome-extension://test-extension-id/_favicon/?pageUrl=https%3A%2F%2Fexample.com%2Fsome%2Fpath%3Fq%3D1&size=32',
+    );
+  });
+
+  it('returns an empty string for non-http schemes', () => {
+    expect(browserFaviconUrl('file:///home/user/page.html')).toBe('');
+    expect(browserFaviconUrl('chrome://settings/')).toBe('');
+    expect(browserFaviconUrl('not a url')).toBe('');
+  });
+});
+
+describe('siteFaviconUrl', () => {
   it('returns the origin favicon for http and https URLs', () => {
-    expect(fallbackFaviconUrl('https://example.com/some/path?q=1')).toBe('https://example.com/favicon.ico');
-    expect(fallbackFaviconUrl('http://example.com/')).toBe('http://example.com/favicon.ico');
+    expect(siteFaviconUrl('https://example.com/some/path?q=1')).toBe('https://example.com/favicon.ico');
+    expect(siteFaviconUrl('http://example.com/')).toBe('http://example.com/favicon.ico');
   });
 
   it('preserves an explicit port', () => {
-    expect(fallbackFaviconUrl('https://example.com:8443/app')).toBe('https://example.com:8443/favicon.ico');
+    expect(siteFaviconUrl('https://example.com:8443/app')).toBe('https://example.com:8443/favicon.ico');
   });
 
   it('returns an empty string for schemes without a usable favicon', () => {
-    expect(fallbackFaviconUrl('file:///home/user/page.html')).toBe('');
-    expect(fallbackFaviconUrl('chrome://settings/')).toBe('');
-    expect(fallbackFaviconUrl('')).toBe('');
-    expect(fallbackFaviconUrl('not a url')).toBe('');
+    expect(siteFaviconUrl('file:///home/user/page.html')).toBe('');
+    expect(siteFaviconUrl('chrome://settings/')).toBe('');
+    expect(siteFaviconUrl('')).toBe('');
+    expect(siteFaviconUrl('not a url')).toBe('');
   });
 });
 

@@ -55,6 +55,7 @@ export function makeChromeMock() {
       },
     },
     runtime: {
+      getURL: vi.fn((path: string) => `chrome-extension://test-extension-id${path}`),
       sendMessage: vi.fn(),
       onMessage: {
         addListener: vi.fn(),

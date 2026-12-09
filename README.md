@@ -93,9 +93,9 @@ of tab URLs as values.
 ```
 
 Only `http`, `https` and `file` URLs can be imported. Errors and warnings are
-listed above the editor, and an import with errors is not applied. Titles and
-favicons are derived from the URL when displayed, so they are not stored in the
-file.
+listed above the editor, and an import with errors is not applied. Titles are
+derived from the URL when displayed, and favicons come from Chrome's cached
+icons (`_favicon`), falling back to `<origin>/favicon.ico`.
 
 ## Privacy
 
