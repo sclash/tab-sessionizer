@@ -1,4 +1,5 @@
-import type { Session, SessionTab, ActiveSessionEntry, ToastType } from './types.js';
+import type { Session, SessionTab, ActiveSessionEntry, ToastType, ImportMode, ImportSummary } from './types.js';
+import type { ImportedSession } from './session-json.js';
 
 // ---- Content → Background requests ----
 export type Request =
@@ -26,6 +27,7 @@ export type Request =
 	| { type: 'OPEN_SEARCH_RESULT_TAB'; url: string; sessionId: string; windowId: number }
 	| { type: 'MOVE_TAB_TO_SESSION'; tab: SessionTab; fromSessionId: string; toSessionId: string; windowId: number }
 	| { type: 'GET_OPEN_SESSION_IDS' }
+	| { type: 'IMPORT_SESSIONS'; sessions: ImportedSession[]; mode: ImportMode }
 	| { type: 'CLEAN_EXIT' };
 
 // ---- Per-request response types ----
@@ -52,6 +54,7 @@ export interface ResponseMap {
 	OPEN_SEARCH_RESULT_TAB: { action: 'focused' | 'opened_in_session' | 'opened_whole_session'; sessionName: string };
 	MOVE_TAB_TO_SESSION: { success: boolean; action?: 'focused' | 'opened_in_group' | 'moved_only'; error?: string };
 	GET_OPEN_SESSION_IDS: string[];
+	IMPORT_SESSIONS: ImportSummary;
 	CLEAN_EXIT: { success: boolean };
 }
 

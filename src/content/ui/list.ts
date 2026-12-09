@@ -1,4 +1,5 @@
 import type { Session, SessionTab, SearchResult } from '../../shared/types.js';
+import { browserFaviconUrl, displayTitleFromUrl, siteFaviconUrl } from '../../shared/tab-display.js';
 
 /* ------------------------------------------------------------------ *
  * Keyed list reconciliation
@@ -92,10 +93,19 @@ function createFavicon(className: string): HTMLImageElement {
   return img;
 }
 
-function setFavicon(img: HTMLImageElement, url: string | undefined): void {
-  const src = url ?? '';
+function faviconCandidates(url: string | undefined, pageUrl: string | undefined): string[] {
+  const candidates = [url ?? ''];
+  if (pageUrl !== undefined) {
+    candidates.push(browserFaviconUrl(pageUrl), siteFaviconUrl(pageUrl));
+  }
+  return [...new Set(candidates.filter(candidate => candidate !== ''))];
+}
 
-  if (!src) {
+function setFavicon(img: HTMLImageElement, url: string | undefined, pageUrl?: string): void {
+  const candidates = faviconCandidates(url, pageUrl);
+  const src = candidates[0];
+
+  if (src === undefined) {
     img.removeAttribute('src');
     return;
   }
@@ -103,9 +113,19 @@ function setFavicon(img: HTMLImageElement, url: string | undefined): void {
   // Do not retry a favicon the browser already failed to load — retrying on
   // every keystroke would flicker the slot and hammer the network.
   if (img.dataset.failed === src) return;
-  if (img.getAttribute('src') === src) return;
 
+  // A fallback is already being attempted (or the primary is loading).
+  const current = img.getAttribute('src');
+  if (current !== null && candidates.includes(current)) return;
+
+  let attempt = 0;
   img.onerror = () => {
+    attempt += 1;
+    const next = candidates[attempt];
+    if (next !== undefined) {
+      img.src = next;
+      return;
+    }
     img.dataset.failed = src;
     img.removeAttribute('src');
   };
@@ -123,7 +143,7 @@ function syncPreview(preview: HTMLElement, tabs: SessionTab[]): void {
       const moreEl = preview.querySelector('.more-tabs');
       preview.insertBefore(img, moreEl);
     }
-    setFavicon(img, tab.favIconUrl);
+    setFavicon(img, tab.favIconUrl, tab.url);
   });
 
   for (let i = shown.length; i < images.length; i++) {
@@ -277,9 +297,10 @@ export function buildTabListItems(
       li.onclick = () => onSelect(i);
 
       const img = li.querySelector<HTMLImageElement>('.favicon');
-      if (img) setFavicon(img, item.favIconUrl);
+      if (img) setFavicon(img, item.favIconUrl, item.url);
 
-      setText(li.querySelector('.tab-title'), item.title);
+      const title = item.title.trim();
+      setText(li.querySelector('.tab-title'), title !== '' ? item.title : displayTitleFromUrl(item.url));
       setText(li.querySelector('.tab-url'), hostnameOf(item.url));
     },
   }));
@@ -324,9 +345,10 @@ export function buildSearchResultItems(
       li.onclick = () => onSelect(i);
 
       const img = li.querySelector<HTMLImageElement>('.favicon');
-      if (img) setFavicon(img, item.favIconUrl);
+      if (img) setFavicon(img, item.favIconUrl, item.url);
 
-      setText(li.querySelector('.tab-title'), item.title);
+      const title = item.title.trim();
+      setText(li.querySelector('.tab-title'), title !== '' ? item.title : displayTitleFromUrl(item.url));
       setText(li.querySelector('.tab-url'), hostnameOf(item.url));
       setText(li.querySelector('.session-tag'), item.sessionName ?? '');
     },

@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "Tab Sessionizer",
-	"version": "1.0",
+	"version": "1.1",
 	"description": "Create and manage browser sessions with keyboard-driven UI",
 	"background": {
 		"service_worker": "background.js"
@@ -15,6 +15,10 @@
 			"64": "tab-sessionizer-64.png",
 			"128": "tab-sessionizer-128.png"
 		}
+	},
+	"options_ui": {
+		"page": "options.html",
+		"open_in_tab": true
 	},
 	"icons": {
 		"16": "tab-sessionizer-16.png",
@@ -67,9 +71,20 @@
 		"tabs",
 		"storage",
 		"scripting",
-		"tabGroups"
+		"tabGroups",
+		"favicon"
 	],
 	"host_permissions": [
 		"<all_urls>"
+	],
+	"web_accessible_resources": [
+		{
+			"resources": [
+				"_favicon/*"
+			],
+			"matches": [
+				"<all_urls>"
+			]
+		}
 	]
 }
