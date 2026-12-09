@@ -1,5 +1,5 @@
 import type { Session, SessionTab, SearchResult } from '../../shared/types.js';
-import { fallbackFaviconUrl } from '../../shared/favicon.js';
+import { displayTitleFromUrl, fallbackFaviconUrl } from '../../shared/tab-display.js';
 
 /* ------------------------------------------------------------------ *
  * Keyed list reconciliation
@@ -280,7 +280,8 @@ export function buildTabListItems(
       const img = li.querySelector<HTMLImageElement>('.favicon');
       if (img) setFavicon(img, item.favIconUrl, item.url);
 
-      setText(li.querySelector('.tab-title'), item.title);
+      const title = item.title.trim();
+      setText(li.querySelector('.tab-title'), title !== '' ? item.title : displayTitleFromUrl(item.url));
       setText(li.querySelector('.tab-url'), hostnameOf(item.url));
     },
   }));
@@ -327,7 +328,8 @@ export function buildSearchResultItems(
       const img = li.querySelector<HTMLImageElement>('.favicon');
       if (img) setFavicon(img, item.favIconUrl, item.url);
 
-      setText(li.querySelector('.tab-title'), item.title);
+      const title = item.title.trim();
+      setText(li.querySelector('.tab-title'), title !== '' ? item.title : displayTitleFromUrl(item.url));
       setText(li.querySelector('.tab-url'), hostnameOf(item.url));
       setText(li.querySelector('.session-tag'), item.sessionName ?? '');
     },

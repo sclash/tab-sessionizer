@@ -14,7 +14,7 @@ function tabToSessionTab(tab: chrome.tabs.Tab): SessionTab | null {
 	if (!tab.url || isPrivilegedUrl(tab.url)) return null;
 	return {
 		url: tab.url,
-		title: tab.title ?? tab.url,
+	title: tab.title ?? '',
 		favIconUrl: tab.favIconUrl ?? '',
 		index: tab.index,
 	};
@@ -162,7 +162,7 @@ async function handleMessage(
 			return tab.url && !isPrivilegedUrl(tab.url)
 				? {
 					url: tab.url,
-					title: tab.title ?? tab.url,
+					title: tab.title ?? '',
 					favIconUrl: tab.favIconUrl ?? '',
 					index: tab.index,
 				}
@@ -189,7 +189,7 @@ async function handleMessage(
 			}
 			return filtered.map(t => ({
 				url: t.url!,
-				title: t.title ?? t.url ?? '',
+				title: t.title ?? '',
 				favIconUrl: t.favIconUrl ?? '',
 				index: t.index,
 			} satisfies SessionTab));
@@ -509,7 +509,7 @@ async function handleMessage(
 			// Also add this tab to the session record
 			await addTabIfNew(sessionId, {
 				url,
-				title: session.tabs.find(t => t.url === url)?.title ?? url,
+				title: session.tabs.find(t => t.url === url)?.title ?? '',
 				favIconUrl: session.tabs.find(t => t.url === url)?.favIconUrl ?? '',
 				index: newTab.index,
 			});

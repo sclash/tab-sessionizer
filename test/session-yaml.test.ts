@@ -82,7 +82,7 @@ describe('parseSessionsYaml', () => {
     expect(errorsOf(parsed)).toEqual([]);
     expect(parsed.sessions).toHaveLength(1);
     expect(parsed.sessions[0]?.tabs).toEqual([
-      { url: 'https://a.example/', title: 'https://a.example/', favIconUrl: '', index: 0 },
+      { url: 'https://a.example/', title: '', favIconUrl: '', index: 0 },
       { url: 'https://b.example/', title: 'B site', favIconUrl: '', index: 1 },
     ]);
   });
@@ -93,6 +93,29 @@ describe('parseSessionsYaml', () => {
     );
 
     expect(parsed.sessions.map(session => session.name)).toEqual(['One', 'Two']);
+  });
+
+  it('keeps title and favIconUrl optional', () => {
+    const parsed = parseSessionsYaml(
+      ['sessions:', '  - name: Bare', '    tabs:', '      - https://bare.example/', ''].join('\n'),
+    );
+
+    expect(parsed.sessions[0]?.tabs[0]).toEqual({
+      url: 'https://bare.example/',
+      title: '',
+      favIconUrl: '',
+      index: 0,
+    });
+  });
+
+  it('omits empty titles from exported YAML', () => {
+    const yaml = sessionsToYaml([
+      makeSession({
+        tabs: [{ url: 'https://example.com', title: '', favIconUrl: '', index: 0 }],
+      }),
+    ]);
+
+    expect(yaml).not.toMatch(/^\s+title:/m);
   });
 
   it('parses ISO timestamps into epoch milliseconds', () => {

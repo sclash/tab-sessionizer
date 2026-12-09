@@ -79,8 +79,9 @@ saved session as a `session.yaml` document that you can edit in place.
   the file.
 
 Only `http`, `https` and `file` URLs can be imported. Errors and warnings are
-listed above the editor, and an import with errors is not applied. Tabs that
-have no saved `favIconUrl` fall back to `<origin>/favicon.ico` when displayed.
+listed above the editor, and an import with errors is not applied. `title` and
+`favIconUrl` are optional: tabs without them display a readable title derived
+from the URL and `<origin>/favicon.ico` respectively.
 
 ```yaml
 version: 1
@@ -90,7 +91,7 @@ sessions:
     color: blue                # optional
     tabs:
       - url: https://example.com/
-        title: Example
+        title: Example                                # optional — derived from the URL when omitted
       - https://another.example/   # URL-only tabs are allowed
 ```
 

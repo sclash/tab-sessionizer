@@ -4,6 +4,7 @@ import { showToast } from '../ui/toast.js';
 import { showConfirm } from '../ui/confirm-modal.js';
 import { showPrompt } from '../ui/prompt-modal.js';
 import type { Session, SessionTab } from '../../shared/types.js';
+import { displayTitleFromUrl } from '../../shared/tab-display.js';
 import { render } from '../render.js';
 import { destroy } from './navigation.js';
 
@@ -65,7 +66,8 @@ export async function confirmDeleteTab(
 
   const view = state.getView();
 
-  showConfirm(`Remove "${t.title}" from session?`, async () => {
+  const title = t.title.trim();
+  showConfirm(`Remove "${title !== '' ? t.title : displayTitleFromUrl(t.url)}" from session?`, async () => {
     await sendMessage({
       type: 'REMOVE_TAB_FROM_SESSION',
       sessionId: ownerSession.id,

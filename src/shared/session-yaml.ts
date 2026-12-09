@@ -82,10 +82,8 @@ export function sessionsToYaml(sessions: readonly Session[], exportedAt: Date = 
       createdAt: new Date(session.createdAt).toISOString(),
       lastUsed: new Date(session.lastUsed).toISOString(),
       tabs: session.tabs.map(tab => {
-        const entry: Record<string, unknown> = {
-          url: tab.url,
-          title: tab.title,
-        };
+        const entry: Record<string, unknown> = { url: tab.url };
+        if (tab.title !== '') entry.title = tab.title;
         if (tab.favIconUrl !== '') entry.favIconUrl = tab.favIconUrl;
         entry.index = tab.index;
         return entry;
@@ -97,8 +95,9 @@ export function sessionsToYaml(sessions: readonly Session[], exportedAt: Date = 
     '# Tab Sessionizer sessions',
     '# Edit this file, then press "Apply YAML" on the extension settings page.',
     '# Each session needs a name and a list of tabs (a tab is a URL or an object',
-    '# with url/title/favIconUrl/index). Removing "id" creates a new session;',
-    '# keeping it updates the matching session.',
+    '# with url/title/favIconUrl/index). "title" and "favIconUrl" are optional and',
+    '# fall back to values derived from the URL when missing. Removing "id" creates',
+    '# a new session; keeping it updates the matching session.',
     '',
   ].join('\n');
 
@@ -293,7 +292,7 @@ function normalizeTab(
   }
 
   if (rawTitle !== undefined && rawTitle !== null && typeof rawTitle !== 'string') {
-    issues.push({ path: `${path}.title`, message: '"title" must be a string; using the URL instead.', severity: 'warning' });
+    issues.push({ path: `${path}.title`, message: '"title" must be a string; it will be derived from the URL.', severity: 'warning' });
   }
   if (rawFavIconUrl !== undefined && rawFavIconUrl !== null && typeof rawFavIconUrl !== 'string') {
     issues.push({ path: `${path}.favIconUrl`, message: '"favIconUrl" must be a string; ignoring it.', severity: 'warning' });
@@ -310,7 +309,7 @@ function normalizeTab(
 
   return {
     url,
-    title: typeof rawTitle === 'string' && rawTitle.trim() !== '' ? rawTitle : url,
+    title: typeof rawTitle === 'string' ? rawTitle.trim() : '',
     favIconUrl: typeof rawFavIconUrl === 'string' ? rawFavIconUrl : '',
     index,
   };
