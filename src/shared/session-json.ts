@@ -209,10 +209,15 @@ function normalizeTab(raw: unknown, path: string, issues: ParseIssue[]): Importe
     return null;
   }
 
+  const rawTitle = isPlainObject(raw) && typeof raw.title === 'string'
+    ? raw.title.trim()
+    : '';
+
   return {
     url,
-    // Titles and favicons are derived at display time (see tab-display.ts).
-    title: '',
+    // Titles supplied by structured payloads are kept; URL-only backups get
+    // their real title filled in by the background import resolver.
+    title: rawTitle,
     favIconUrl: '',
     index: 0,
   };

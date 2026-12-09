@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installChromeMock } from './mock-chrome.js';
 import { importSessions } from '../src/background/import-export.js';
 import { readSession, listSessions, writeSession } from '../src/background/session-store.js';
@@ -27,6 +27,12 @@ function makeImport(overrides: Partial<ImportedSession> = {}): ImportedSession {
 
 beforeEach(() => {
   installChromeMock();
+  // Never reach the network from import tests unless a test opts in.
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('importSessions — merge mode', () => {
@@ -41,6 +47,58 @@ describe('importSessions — merge mode', () => {
     const [session] = await listSessions();
     expect(session?.name).toBe('Fresh');
     expect(session?.tabs.map(tab => tab.url)).toEqual(['https://new.example/']);
+  });
+
+  it('sources real page titles for URL-only imports', async () => {
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      return new Response(`<html><head><title>Real title for ${url}</title></head></html>`, {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchFn);
+
+    const summary = await importSessions([makeImport({ name: 'Fresh' })], 'merge');
+
+    expect(summary.created).toBe(1);
+    const [session] = await listSessions();
+    expect(session?.tabs[0]?.title).toBe('Real title for https://new.example/');
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps titles supplied by structured payloads without fetching', async () => {
+    const fetchFn = vi.fn();
+    vi.stubGlobal('fetch', fetchFn);
+
+    const summary = await importSessions(
+      [
+        {
+          name: 'Fresh',
+          tabs: [{ url: 'https://new.example/', title: 'Given title', favIconUrl: '', index: 0 }],
+        },
+      ],
+      'merge',
+    );
+
+    expect(summary.created).toBe(1);
+    const [session] = await listSessions();
+    expect(session?.tabs[0]?.title).toBe('Given title');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('reuses a stored title for the same URL instead of fetching it again', async () => {
+    await writeSession(makeSession({
+      tabs: [{ url: 'https://new.example/', title: 'Stored title', favIconUrl: '', index: 0 }],
+    }));
+    const fetchFn = vi.fn();
+    vi.stubGlobal('fetch', fetchFn);
+
+    await importSessions([makeImport()], 'merge');
+
+    const updated = await readSession('existing-1');
+    expect(updated?.tabs[0]?.title).toBe('Stored title');
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 
   it('updates an existing session with the same name', async () => {

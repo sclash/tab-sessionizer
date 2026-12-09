@@ -132,7 +132,7 @@ async function apply(): Promise<void> {
   }
 
   applyButton.disabled = true;
-  setStatus(`Importing ${plural(parsed.sessions.length, 'session')}\u2026`);
+  setStatus(`Importing ${plural(parsed.sessions.length, 'session')} \u2014 reading page titles\u2026`);
 
   try {
     const summary = await sendMessage({

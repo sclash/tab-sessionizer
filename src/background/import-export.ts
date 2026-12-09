@@ -5,6 +5,7 @@ import { listSessions, writeSession } from './session-store.js';
 import { performDeleteSession } from './session-cleanup.js';
 import { getActiveSessions } from './active-sessions.js';
 import { pickColor, tryGetGroup } from './tab-groups.js';
+import { resolvePageTitles } from './title-resolver.js';
 import { uuid } from '../shared/uuid.js';
 
 /**
@@ -60,6 +61,28 @@ export async function importSessions(
     if (!byName.has(session.name)) byName.set(session.name, session);
   }
 
+  // Reuse titles already stored for the same URL (re-imports and other
+  // sessions), then read the remaining pages' real <title> from the web.
+  const knownTitles = new Map<string, string>();
+  for (const session of existing) {
+    for (const tab of session.tabs) {
+      const title = tab.title.trim();
+      if (title !== '' && !knownTitles.has(tab.url)) knownTitles.set(tab.url, title);
+    }
+  }
+
+  const unresolvedUrls: string[] = [];
+  const queuedUrls = new Set<string>();
+  for (const input of inputs) {
+    for (const tab of input.tabs) {
+      if (tab.title.trim() !== '' || knownTitles.has(tab.url) || queuedUrls.has(tab.url)) continue;
+      queuedUrls.add(tab.url);
+      unresolvedUrls.push(tab.url);
+    }
+  }
+
+  const fetchedTitles = await resolvePageTitles(unresolvedUrls);
+
   const now = Date.now();
   const usedIds = new Set<string>();
   const written: Session[] = [];
@@ -77,7 +100,12 @@ export async function importSessions(
     const session: Session = {
       id,
       name: input.name,
-      tabs: input.tabs.map(tab => ({ ...tab })),
+      tabs: input.tabs.map(tab => ({
+        ...tab,
+        title: tab.title.trim() !== ''
+          ? tab.title
+          : knownTitles.get(tab.url) ?? fetchedTitles.get(tab.url) ?? '',
+      })),
       createdAt: target?.createdAt ?? now,
       lastUsed: target?.lastUsed ?? now,
       color: target?.color ?? pickColor(id),

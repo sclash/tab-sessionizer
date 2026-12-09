@@ -176,6 +176,15 @@ describe('normalizeSessionsDocument (internal payloads)', () => {
     ]);
   });
 
+  it('keeps titles supplied by structured payloads', () => {
+    const parsed = normalizeSessionsDocument([
+      { name: 'Work', tabs: [{ url: 'https://example.com/', title: '  Real title  ' }] },
+    ]);
+
+    expect(errorsOf(parsed)).toEqual([]);
+    expect(parsed.sessions[0]?.tabs[0]?.title).toBe('Real title');
+  });
+
   it('rejects completely malformed payloads', () => {
     expect(() => normalizeSessionsDocument(null)).toThrow(SessionJsonError);
     expect(() => normalizeSessionsDocument('nope')).toThrow(SessionJsonError);

@@ -12,6 +12,8 @@ When you save a session, the extension reads the tabs in the current window thro
 - the session name you enter, plus creation/usage timestamps and a tab-group color;
 - the IDs of sessions currently active in a window, together with their Chrome tab-group IDs.
 
+During a JSON import, the extension makes a direct network request to each imported `http` or `https` URL to read that page's `<title>`, so imported tabs show their real name instead of the URL. These requests omit cookies, the page content is discarded after the title is read, and only the resulting title is stored.
+
 This data is stored with `chrome.storage.sync` (Chrome Sync) so sessions can follow your signed-in Chrome profile, and with `chrome.storage.local` for a one-time migration backup of data from older versions of the extension. The developer does not operate a server and does not receive this data.
 
 The extension injects a small in-page overlay to display the session UI. While the UI is open, the overlay listens for the extension's keyboard shortcuts. It does not read, collect, or modify page text, form data, cookies, or network requests.
