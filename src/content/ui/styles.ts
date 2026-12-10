@@ -94,9 +94,12 @@ export function getStyles(): string {
                 animation: palette-in var(--dur-fast) var(--ease);
             }
 
+            /* Keep the palette opaque throughout: if the browser throttles or
+               skips the animation, an opacity keyframe would leave the UI
+               invisible. Only the 4px slide is animated. */
             @keyframes palette-in {
-                from { opacity: 0; transform: translateY(4px); }
-                to   { opacity: 1; transform: translateY(0); }
+                from { transform: translateY(4px); }
+                to   { transform: translateY(0); }
             }
 
             /* ── Header ─────────────────────────────────────────────── */
@@ -571,18 +574,11 @@ export function getStyles(): string {
             .help-modal.show {
                 display: flex;
                 flex-direction: column;
-                animation: modal-in var(--dur-fast) var(--ease);
             }
 
             .confirm-modal.show,
             .prompt-modal.show {
                 display: block;
-                animation: modal-in var(--dur-fast) var(--ease);
-            }
-
-            @keyframes modal-in {
-                from { opacity: 0; }
-                to   { opacity: 1; }
             }
 
             .help-modal {

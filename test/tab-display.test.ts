@@ -13,6 +13,12 @@ describe('browserFaviconUrl', () => {
     expect(browserFaviconUrl('chrome://settings/')).toBe('');
     expect(browserFaviconUrl('not a url')).toBe('');
   });
+
+  it('returns an empty string when the favicon permission is absent (Firefox)', () => {
+    (chrome.runtime as unknown as { getManifest?: () => { permissions?: string[] } }).getManifest =
+      () => ({ permissions: ['tabs', 'storage'] });
+    expect(browserFaviconUrl('https://example.com/')).toBe('');
+  });
 });
 
 describe('siteFaviconUrl', () => {

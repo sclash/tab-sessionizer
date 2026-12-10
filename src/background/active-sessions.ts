@@ -1,8 +1,9 @@
 import type { ActiveSessions, ActiveSessionEntry } from '../shared/types.js';
 import { KEYS } from '../shared/storage-keys.js';
+import { readSession } from './session-store.js';
 
 export async function getActiveSessions(): Promise<ActiveSessions> {
-	const data = await chrome.storage.sync.get(KEYS.ACTIVE_SESSIONS);
+	const data = await chrome.storage.local.get(KEYS.ACTIVE_SESSIONS);
 	const raw = (data[KEYS.ACTIVE_SESSIONS] as unknown) ?? {};
 	// Normalize: values should be arrays; migrate old single-entry format
 	const result: ActiveSessions = {};
@@ -18,7 +19,19 @@ export async function getActiveSessions(): Promise<ActiveSessions> {
 }
 
 export async function saveActiveSessions(sessions: ActiveSessions): Promise<void> {
-	await chrome.storage.sync.set({ [KEYS.ACTIVE_SESSIONS]: sessions });
+	await chrome.storage.local.set({ [KEYS.ACTIVE_SESSIONS]: sessions });
+}
+
+/**
+ * Active-session state is machine-local (window IDs and tab-group IDs are not
+ * portable). Older versions synced it; remove any synced copy so it can never
+ * leak across devices.
+ */
+export async function purgeSyncedActiveSessions(): Promise<void> {
+	const data = await chrome.storage.sync.get(KEYS.ACTIVE_SESSIONS);
+	if (data[KEYS.ACTIVE_SESSIONS] !== undefined) {
+		await chrome.storage.sync.remove(KEYS.ACTIVE_SESSIONS);
+	}
 }
 
 /** Returns the primary (most recently opened) active session entry for a window. */
@@ -74,4 +87,22 @@ export async function removeActiveSessionEntry(
 		sessions[windowId] = filtered;
 	}
 	await saveActiveSessions(sessions);
+}
+
+/**
+ * True when `url` belongs to any session active in `windowId`.
+ * Used where Chrome reads a tab's groupId: Firefox has no tab groups,
+ * so membership is decided by URL instead.
+ */
+export async function isUrlInActiveSession(
+	windowId: number,
+	url: string | undefined,
+): Promise<boolean> {
+	if (url === undefined) return false;
+	const sessions = await getActiveSessions();
+	for (const entry of sessions[windowId] ?? []) {
+		const session = await readSession(entry.sessionId);
+		if (session?.tabs.some(t => t.url === url)) return true;
+	}
+	return false;
 }

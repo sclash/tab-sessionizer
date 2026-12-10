@@ -165,6 +165,11 @@ export async function saveNewSession(name: string, addAllTabs: boolean): Promise
     if (tab) tabs = [tab];
   }
 
+  if (tabs.length === 0) {
+    showToast('No tabs available to add to the session', 'error');
+    return;
+  }
+
   const result = await sendMessage({
     type: 'CREATE_SESSION',
     name: name.trim(),
@@ -186,7 +191,47 @@ export async function saveNewSession(name: string, addAllTabs: boolean): Promise
     }
     render();
   } else {
-    showToast('Failed to create session', 'error');
+    showToast(result.error ?? 'Failed to create session', 'error');
+  }
+}
+
+export async function addCurrentTabToSession(session?: Session): Promise<void> {
+  const filtered = state.getFiltered();
+  const s = session ?? filtered[state.getSelected()];
+  if (!s) return;
+
+  const tab = await sendMessage({ type: 'GET_CURRENT_TAB' });
+  if (tab === null) {
+    showToast('This page cannot be added to a session', 'error');
+    return;
+  }
+
+  const result = await sendMessage({ type: 'ADD_TAB_TO_SESSION', sessionId: s.id, tab });
+  if (result.success) {
+    showToast(`Added tab to "${s.name}"`, 'success');
+    await reloadSessions();
+    render();
+  } else {
+    showToast(result.error ?? 'Failed to add tab', 'error');
+  }
+}
+
+export async function addAllTabsToSession(session?: Session): Promise<void> {
+  const filtered = state.getFiltered();
+  const s = session ?? filtered[state.getSelected()];
+  if (!s) return;
+
+  const windowId = state.getCurrentWindowId();
+  if (windowId === null) return;
+
+  const tabs = await sendMessage({ type: 'GET_ALL_WINDOW_TABS', windowId, excludeGrouped: true });
+  const result = await sendMessage({ type: 'ADD_TABS_TO_SESSION', sessionId: s.id, tabs });
+  if (result.success) {
+    showToast(`Added ${result.addedCount ?? 0} tab(s) to "${s.name}"`, 'success');
+    await reloadSessions();
+    render();
+  } else {
+    showToast(result.error ?? 'Failed to add tabs', 'error');
   }
 }
 

@@ -1,7 +1,14 @@
+import { getVisible as isUiVisible } from './state.js';
+import { isFirefox } from '../shared/browser.js';
+
 // Guard against double-injection
 const _win = window as unknown as Record<string, unknown>;
 if (typeof _win.__TAB_SESSIONIZER_LOADED__ === 'undefined') {
 	_win.__TAB_SESSIONIZER_LOADED__ = true;
+
+	// Alt+letter shortcuts are handled in the content script (like Vimium's
+	// <a-p>/<a-f>), because Firefox's commands API binds Alt+T to its Tools menu.
+	registerAltShortcutHandler();
 
 	// Register keyboard handler immediately (capture phase)
 	import('./keyboard/handler.js').then(m => m.registerKeyboardHandler());
@@ -24,6 +31,47 @@ if (typeof _win.__TAB_SESSIONIZER_LOADED__ === 'undefined') {
 		});
 	});
 }
+
+const ALT_SHORTCUTS: Record<string, 'toggle' | 'new-all' | 'add-current'> = {
+	KeyW: 'toggle',
+	KeyN: 'new-all',
+	KeyT: 'add-current',
+	KeyY: 'add-current',
+};
+
+/**
+ * Content-script Alt+letter handler, mirroring Vimium's approach.
+ *
+ * Firefox's `commands` API cannot use Alt+T (it opens the Tools menu), but a
+ * capturing keydown listener can still claim the event and preventDefault()
+ * before Firefox's menu access key runs.
+ */
+function registerAltShortcutHandler(): void {
+	if (!isFirefox()) return;
+	window.addEventListener('keydown', (event) => {
+		if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		if (event.isComposing) return;
+		// While the UI is open, its own keyboard handler owns the keys — except
+		// Alt+W, which must remain a toggle.
+		if (isUiVisible() && event.code !== 'KeyW') return;
+
+		const action = ALT_SHORTCUTS[event.code];
+		if (action === undefined) return;
+
+		event.preventDefault();
+		event.stopPropagation();
+		event.stopImmediatePropagation();
+
+		if (action === 'toggle') {
+			void handleToggleUI(null);
+		} else if (action === 'new-all') {
+			void handlePromptNewSession(true);
+		} else {
+			void handleToggleUI('addCurrentTab');
+		}
+	}, true);
+}
+
 async function cleanExit() {
 	const { sendMessage } = await import('./messaging.js');
 	await sendMessage({ type: 'CLEAN_EXIT' });
@@ -148,6 +196,10 @@ async function handlePromptNewSession(addAllTabs: boolean): Promise<void> {
 	}
 
 	promptForName('Enter session name:', '');
+}
+
+export function promptNewSessionForAllTabs(): void {
+	void handlePromptNewSession(true);
 }
 
 export async function promptNewSessionForCurrentTab(): Promise<void> {

@@ -84,7 +84,7 @@ async function load(announce: boolean): Promise<void> {
     editor.value = loadedText;
     renderStats();
     if (announce) {
-      setStatus(`Loaded ${plural(sessions.length, 'session')} and ${plural(tabCount, 'tab')} from Chrome Sync.`);
+      setStatus(`Loaded ${plural(sessions.length, 'session')} and ${plural(tabCount, 'tab')} from sync storage.`);
     }
   } catch (err) {
     setStatus(`Could not load sessions: ${errorMessage(err)}`, 'error');
@@ -213,7 +213,7 @@ copyButton.addEventListener('click', () => { void copy(); });
 editor.addEventListener('input', renderStats);
 
 reloadButton.addEventListener('click', () => {
-  if (isDirty() && !window.confirm('Discard your edits and reload the saved sessions from Chrome Sync?')) return;
+  if (isDirty() && !window.confirm('Discard your edits and reload the saved sessions from sync storage?')) return;
   void load(true);
 });
 

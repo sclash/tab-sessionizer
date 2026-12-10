@@ -78,6 +78,15 @@ describe('listSessions', () => {
     const sessions = await listSessions();
     expect(sessions).toEqual([]);
   });
+
+  it('finds synced sessions even if session_index is stale or missing', async () => {
+    await writeSession(makeSession({ id: 'synced-id', name: 'Synced' }));
+    // Simulate a last-write-wins sync conflict that wiped the index.
+    await chrome.storage.sync.remove(KEYS.SESSION_INDEX);
+
+    const sessions = await listSessions();
+    expect(sessions.map(s => s.id)).toContain('synced-id');
+  });
 });
 
 describe('deleteSession', () => {
@@ -112,6 +121,40 @@ describe('chunking', () => {
     const readBack = await readSession('big-id');
     expect(readBack?.tabs).toHaveLength(150);
     expect(readBack?.tabs[0]?.url).toBe(manyTabs[0]?.url);
+  });
+
+  it('keeps every stored item under the 8KB per-item quota', async () => {
+    const tabs = Array.from({ length: 120 }, (_, i) => ({
+      url: `https://example.com/${i}/${'p'.repeat(150)}`,
+      title: 'Title '.repeat(20),
+      favIconUrl: 'https://example.com/favicon.ico',
+      index: i,
+    }));
+    const result = await writeSession(makeSession({ id: 'byte-chunks', tabs }));
+    expect(result.ok).toBe(true);
+
+    for (const [key, value] of chromeMock.storage.sync._store) {
+      if (!key.startsWith('session:byte-chunks')) continue;
+      const bytes = new TextEncoder().encode(JSON.stringify(value)).length;
+      expect(bytes).toBeLessThanOrEqual(8192);
+    }
+
+    const readBack = await readSession('byte-chunks');
+    expect(readBack?.tabs).toHaveLength(120);
+  });
+
+  it('succeeds when a tab carries a huge inline favicon (Firefox)', async () => {
+    const tab = {
+      url: 'https://example.com/',
+      title: 'Example',
+      favIconUrl: `data:image/png;base64,${'A'.repeat(20000)}`,
+      index: 0,
+    };
+    const result = await writeSession(makeSession({ id: 'big-fav', tabs: [tab] }));
+    expect(result.ok).toBe(true);
+    const readBack = await readSession('big-fav');
+    expect(readBack?.tabs).toHaveLength(1);
+    expect(readBack?.tabs[0]?.favIconUrl).toBe('');
   });
 });
 

@@ -1,4 +1,5 @@
-// IMPORTANT: This file is bundled as an IIFE for the MV3 Service Worker.
+// IMPORTANT: This file is bundled as an IIFE for the MV3 background
+// (Chrome service worker / Firefox event page).
 // Never use top-level await here. Wrap async init work in:
 //   (async () => { ... })();
 import { registerLifecycle } from './lifecycle.js';

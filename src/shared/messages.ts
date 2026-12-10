@@ -77,8 +77,28 @@ export function assertNever(x: never): never {
 export function sendMessage<T extends Request['type']>(
 	msg: Extract<Request, { type: T }>
 ): Promise<ResponseFor<T>> {
+	// Firefox exposes promise-based `browser.runtime.sendMessage`, and passing a
+	// callback there is an argument-type error. Chrome's `chrome.*` takes a
+	// callback; the Firefox build aliases `chrome` to `browser`, so detect the
+	// promise API via the global `browser` object rather than the alias.
+	const hasBrowserNamespace = typeof (globalThis as { browser?: unknown }).browser !== 'undefined';
+
+	if (hasBrowserNamespace) {
+		return (chrome.runtime.sendMessage as unknown as (
+			message: unknown
+		) => Promise<ResponseFor<T> | undefined>)(msg).then(response => {
+			if (response === undefined) {
+				throw new Error(`No response from background for message type: ${msg.type}`);
+			}
+			return response;
+		});
+	}
+
 	return new Promise((resolve, reject) => {
-		chrome.runtime.sendMessage(msg, (response: ResponseFor<T> | undefined) => {
+		(chrome.runtime.sendMessage as unknown as (
+			message: unknown,
+			callback: (response: ResponseFor<T> | undefined) => void
+		) => void)(msg, (response: ResponseFor<T> | undefined) => {
 			const err = chrome.runtime.lastError;
 			if (err != null) {
 				reject(new Error(err.message));

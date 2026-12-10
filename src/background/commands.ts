@@ -1,5 +1,6 @@
 import { isPrivilegedUrl } from '../shared/url-filter.js';
-import { getActiveSessions } from './active-sessions.js';
+import { getActiveSessions, isUrlInActiveSession } from './active-sessions.js';
+import { supportsTabGroups } from '../shared/browser.js';
 
 async function injectContentScript(tabId: number): Promise<boolean> {
 	try {
@@ -55,28 +56,36 @@ export function registerCommands(): void {
 
 				case 'clean-exit': {
 					const windowId = tab.windowId;
-					const windowTabs = await chrome.tabs.query({ windowId });
-					const groupedIds = windowTabs
-						.filter(t => typeof t.groupId === 'number' && t.groupId !== -1)
-						.map(t => t.id)
-						.filter((id): id is number => id !== undefined);
-					if (groupedIds.length > 0) {
-						try { await chrome.tabs.ungroup(groupedIds as [number, ...number[]]); } catch { /* ignore */ }
+					if (supportsTabGroups()) {
+						const windowTabs = await chrome.tabs.query({ windowId });
+						const groupedIds = windowTabs
+							.filter(t => typeof t.groupId === 'number' && t.groupId !== -1)
+							.map(t => t.id)
+							.filter((id): id is number => id !== undefined);
+						if (groupedIds.length > 0) {
+							try { await chrome.tabs.ungroup(groupedIds as [number, ...number[]]); } catch { /* ignore */ }
+						}
 					}
 					try { await chrome.windows.remove(windowId); } catch { /* ignore */ }
 					break;
 				}
 
 				case 'add-tab-to-session': {
-					// Block if the current tab is already in an active session group
-					const activeSessions = await getActiveSessions();
-					const activeGroupIds = new Set(
-						Object.values(activeSessions)
-							.flat()
-							.map(e => e.groupId)
-							.filter((id): id is number => id !== undefined)
-					);
-					if (tab.groupId !== undefined && tab.groupId !== -1 && activeGroupIds.has(tab.groupId)) {
+					// Block if the current tab is already part of an active session
+					let alreadyActive: boolean;
+					if (supportsTabGroups()) {
+						const activeSessions = await getActiveSessions();
+						const activeGroupIds = new Set(
+							Object.values(activeSessions)
+								.flat()
+								.map(e => e.groupId)
+								.filter((id): id is number => id !== undefined)
+						);
+						alreadyActive = tab.groupId !== undefined && tab.groupId !== -1 && activeGroupIds.has(tab.groupId);
+					} else {
+						alreadyActive = await isUrlInActiveSession(tab.windowId, tab.url);
+					}
+					if (alreadyActive) {
 						sendToTab(tabId, {
 							type: 'SHOW_TOAST',
 							message: 'Tab is already part of an active session',

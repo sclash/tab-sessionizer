@@ -2,6 +2,7 @@ import type { ActiveSessionEntry } from '../shared/types.js';
 import { getActiveSessions, saveActiveSessions } from './active-sessions.js';
 import { readSession } from './session-store.js';
 import { updateIndicator } from './indicator.js';
+import { isPrivilegedUrl } from '../shared/url-filter.js';
 
 /**
  * Checks all active sessions in a window. Deactivates any whose session tabs
@@ -15,7 +16,7 @@ export async function checkAndDeactivateSession(windowId: number): Promise<void>
   const tabs = await chrome.tabs.query({ windowId });
   const openUrls = new Set(
     tabs
-      .filter(t => t.url && !t.url.startsWith('chrome://') && !t.url.startsWith('chrome-extension://'))
+      .filter(t => !isPrivilegedUrl(t.url))
       .map(t => t.url as string)
   );
 

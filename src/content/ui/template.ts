@@ -1,4 +1,5 @@
 import { getStyles } from './styles.js';
+import { isFirefox } from '../../shared/browser.js';
 
 export function getTemplate(): string {
   return `
@@ -16,9 +17,10 @@ export function getTemplate(): string {
                         <div class="help-section">
                             <div class="help-section-title">Base Commands</div>
                             <div class="help-item"><kbd>Alt+W</kbd> <span>Open/Close the UI</span></div>
-                            <div class="help-item"><kbd>Alt+N</kbd> <span>Add all open tabs to new session</span></div>
-                            <div class="help-item"><kbd>Alt+T</kbd> <span>Add tab to session (then N if you want to create a new session)</span></div>
-                            <div class="help-item"><kbd>Alt+Y</kbd> <span>Add tab to a saved session</span></div>
+                            ${isFirefox() ? '<div class="help-item"><kbd>Ctrl+Shift+Space</kbd> <span>Open/Close the UI (alternate)</span></div>' : ''}
+                            ${isFirefox()
+                              ? '<div class="help-item"><kbd>Ctrl+Shift+1</kbd> <span>Add all tabs to new session</span></div><div class="help-item"><kbd>Ctrl+Shift+2</kbd> <span>Add current tab to a session</span></div><div class="help-item"><kbd>Ctrl+Shift+3</kbd> <span>Add current tab to a saved session</span></div>'
+                              : '<div class="help-item"><kbd>Alt+N</kbd> <span>Add all open tabs to new session</span></div><div class="help-item"><kbd>Alt+T</kbd> <span>Add tab to session (then N if you want to create a new session)</span></div><div class="help-item"><kbd>Alt+Y</kbd> <span>Add tab to a saved session</span></div>'}
                         </div>
                         <div class="help-section">
                             <div class="help-section-title">Navigation</div>
@@ -36,6 +38,10 @@ export function getTemplate(): string {
                             <div class="help-item"><kbd>d</kbd> <span>Deactivate &amp; close tabs</span></div>
                             <div class="help-item"><kbd>r</kbd> <span>Rename session</span></div>
                             <div class="help-item"><kbd>s</kbd> <span>Toggle sort</span></div>
+                            <div class="help-item"><kbd>n</kbd> <span>New session from current tab</span></div>
+                            <div class="help-item"><kbd>N</kbd> <span>New session from all window tabs</span></div>
+                            <div class="help-item"><kbd>a</kbd> <span>Add current tab to session</span></div>
+                            <div class="help-item"><kbd>A</kbd> <span>Add all window tabs to session</span></div>
                         </div>
                         <div class="help-section">
                             <div class="help-section-title">Tabs</div>
@@ -94,7 +100,7 @@ export function getTemplate(): string {
                         <span class="message"></span>
                     </div>
                     <div class="footer">
-                        <span class="footer-hints">j/k move \u00b7 Enter open \u00b7 l tabs \u00b7 s sort \u00b7 q quit \u00b7 ? help</span>
+                        <span class="footer-hints">j/k move \u00b7 Enter open \u00b7 l tabs \u00b7 n new \u00b7 s sort \u00b7 q quit \u00b7 ? help</span>
                         <span class="sort-indicator"></span>
                     </div>
                 </div>

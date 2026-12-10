@@ -1,9 +1,10 @@
 import {
-  getView, getFiltered, getSelected, setSelected, setMode, getSelectSessionFor,
+  getView, getFiltered, getSelected, setSelected, setMode,
 } from '../state.js';
 import {
   openSession, openSessionInNewWindow, confirmDeleteSession,
   deleteSessionAndCloseTabs, renameSession, deactivateSessionAndCloseTabs, toggleSort,
+  addCurrentTabToSession, addAllTabsToSession,
 } from '../actions/session-actions.js';
 import {
   openTabInCurrentWindow, openTabInNewWindow,
@@ -18,7 +19,7 @@ import { isConfirmVisible, executeConfirm, cancelConfirm } from '../ui/confirm-m
 import { isPromptVisible, executePrompt, cancelPrompt } from '../ui/prompt-modal.js';
 import { updateModeBadge } from '../ui/indicators.js';
 import { activateInsertMode } from './insert-mode.js';
-import { promptNewSessionForCurrentTab } from '../index.js';
+import { promptNewSessionForCurrentTab, promptNewSessionForAllTabs } from '../index.js';
 import { feed, timeout, type BufferState } from './command-buffer.js';
 
 let bufferState: BufferState = { buffer: '', pendingKey: null };
@@ -59,6 +60,18 @@ function executeSingleKey(key: string): void {
   if (key === 'D') {
     if (view === 'sessions') {
       void confirmDeleteSession();
+    }
+    return;
+  }
+  if (key === 'N') {
+    if (view === 'sessions') {
+      promptNewSessionForAllTabs();
+    }
+    return;
+  }
+  if (key === 'A') {
+    if (view === 'sessions') {
+      void addAllTabsToSession();
     }
     return;
   }
@@ -130,8 +143,13 @@ function executeSingleKey(key: string): void {
         void moveTab();
       }
       break;
+    case 'a':
+      if (view === 'sessions') {
+        void addCurrentTabToSession();
+      }
+      break;
     case 'n':
-      if (view === 'sessions' && getSelectSessionFor() === 'addCurrentTab') {
+      if (view === 'sessions') {
         void promptNewSessionForCurrentTab();
       }
       break;

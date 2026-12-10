@@ -1,6 +1,7 @@
 import type { GroupColor, Session } from '../shared/types.js';
 import { GROUP_COLORS } from '../shared/constants.js';
 import { isPrivilegedUrl } from '../shared/url-filter.js';
+import { supportsTabGroups } from '../shared/browser.js';
 
 export function pickColor(sessionId: string): GroupColor {
   let h = 0;
@@ -17,7 +18,7 @@ export async function createGroupForTabs(
   tabIds: number[],
   session: Session
 ): Promise<number | null> {
-  if (tabIds.length === 0) return null;
+  if (tabIds.length === 0 || !supportsTabGroups()) return null;
   try {
     const groupId = await chrome.tabs.group({
       createProperties: { windowId },
@@ -38,6 +39,7 @@ export async function createGroupForTabs(
  * Tries to get a tab group. Returns null if it no longer exists.
  */
 export async function tryGetGroup(groupId: number): Promise<chrome.tabGroups.TabGroup | null> {
+  if (!supportsTabGroups()) return null;
   try {
     return await chrome.tabGroups.get(groupId);
   } catch {
@@ -49,6 +51,7 @@ export async function tryGetGroup(groupId: number): Promise<chrome.tabGroups.Tab
  * Adds a single tab to an existing group. If the group no longer exists, returns false.
  */
 export async function addTabToGroup(groupId: number, tabId: number): Promise<boolean> {
+  if (!supportsTabGroups()) return false;
   const group = await tryGetGroup(groupId);
   if (group === null) return false;
   try {

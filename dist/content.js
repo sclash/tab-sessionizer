@@ -1,19 +1,252 @@
-"use strict";(()=>{var zs=Object.defineProperty;var m=(e,t)=>()=>(e&&(t=e(e=0)),t);var C=(e,t)=>{for(var s in t)zs(e,s,{get:t[s],enumerable:!0})};var L={};C(L,{getActiveSession:()=>J,getCommandBuffer:()=>$s,getCurrentWindowId:()=>k,getFiltered:()=>S,getFilteredTabs:()=>$,getFocusedSession:()=>B,getMode:()=>Ye,getMovingTab:()=>Xe,getOpenSessionIds:()=>Je,getSearchResults:()=>A,getSelectSessionFor:()=>le,getSelected:()=>f,getSessions:()=>N,getSortBy:()=>D,getView:()=>T,getVisible:()=>je,setActiveSession:()=>ce,setCommandBuffer:()=>et,setCurrentWindowId:()=>Us,setFiltered:()=>q,setFilteredTabs:()=>de,setFocusedSession:()=>W,setMode:()=>_,setMovingTab:()=>pe,setOpenSessionIds:()=>st,setSearchResults:()=>K,setSelectSessionFor:()=>tt,setSelected:()=>v,setSessions:()=>U,setSortBy:()=>Qe,setView:()=>P,setVisible:()=>Ze});var At,Ot,Ht,Rt,Bt,Ft,Dt,Pt,Vt,qt,Wt,zt,$t,Ut,Kt,Gt,je,N,S,$,A,f,Ye,T,B,D,$s,k,J,le,Xe,Je,Ze,U,q,de,K,v,_,P,W,Qe,et,Us,ce,tt,pe,st,E=m(()=>{"use strict";At=!1,Ot=[],Ht=[],Rt=null,Bt=[],Ft=0,Dt="normal",Pt="sessions",Vt=null,qt="recent",Wt="",zt=null,$t=null,Ut=null,Kt=null,Gt=[],je=()=>At,N=()=>Ot,S=()=>Ht,$=()=>Rt,A=()=>Bt,f=()=>Ft,Ye=()=>Dt,T=()=>Pt,B=()=>Vt,D=()=>qt,$s=()=>Wt,k=()=>zt,J=()=>$t,le=()=>Ut,Xe=()=>Kt,Je=()=>Gt,Ze=e=>{At=e},U=e=>{Ot=e},q=e=>{Ht=e},de=e=>{Rt=e},K=e=>{Bt=e},v=e=>{Ft=e},_=e=>{Dt=e},P=e=>{Pt=e},W=e=>{Vt=e},Qe=e=>{qt=e},et=e=>{Wt=e},Us=e=>{zt=e},ce=e=>{$t=e},tt=e=>{Ut=e},pe=e=>{Kt=e},st=e=>{Gt=e}});var _e={};C(_e,{createShadowRoot:()=>Ks,destroyShadowRoot:()=>rt,getOverlayEl:()=>Gs,getShadowRoot:()=>p,setOverlayEl:()=>js});function Ks(){let e=document.createElement("div");return e.id="tab-sessionizer-host",document.body.appendChild(e),Ie=e.attachShadow({mode:"closed"}),Ie}function p(){return Ie}function Gs(){return ot}function js(e){ot=e}function rt(){let e=document.getElementById("tab-sessionizer-host");e&&e.remove(),Ie=null,ot=null}var Ie,ot,M=m(()=>{"use strict";Ie=null,ot=null});function u(e){return new Promise((t,s)=>{chrome.runtime.sendMessage(e,o=>{let r=chrome.runtime.lastError;r!=null?s(new Error(r.message)):o===void 0?s(new Error(`No response from background for message type: ${e.type}`)):t(o)})})}var jt=m(()=>{"use strict"});var ue={};C(ue,{onPush:()=>Ys,registerPushListener:()=>Xs,sendMessage:()=>u});function Ys(e){Yt.push(e)}function Xs(){chrome.runtime.onMessage.addListener(e=>{for(let t of Yt)t(e)})}var Yt,G=m(()=>{"use strict";jt();Yt=[]});function Xt(){return`
+"use strict";
+(() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __esm = (fn, res) => function __init() {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+
+  // src/content/state.ts
+  var state_exports = {};
+  __export(state_exports, {
+    getActiveSession: () => getActiveSession,
+    getCommandBuffer: () => getCommandBuffer,
+    getCurrentWindowId: () => getCurrentWindowId,
+    getFiltered: () => getFiltered,
+    getFilteredTabs: () => getFilteredTabs,
+    getFocusedSession: () => getFocusedSession,
+    getMode: () => getMode,
+    getMovingTab: () => getMovingTab,
+    getOpenSessionIds: () => getOpenSessionIds,
+    getSearchResults: () => getSearchResults,
+    getSelectSessionFor: () => getSelectSessionFor,
+    getSelected: () => getSelected,
+    getSessions: () => getSessions,
+    getSortBy: () => getSortBy,
+    getView: () => getView,
+    getVisible: () => getVisible,
+    setActiveSession: () => setActiveSession,
+    setCommandBuffer: () => setCommandBuffer,
+    setCurrentWindowId: () => setCurrentWindowId,
+    setFiltered: () => setFiltered,
+    setFilteredTabs: () => setFilteredTabs,
+    setFocusedSession: () => setFocusedSession,
+    setMode: () => setMode,
+    setMovingTab: () => setMovingTab,
+    setOpenSessionIds: () => setOpenSessionIds,
+    setSearchResults: () => setSearchResults,
+    setSelectSessionFor: () => setSelectSessionFor,
+    setSelected: () => setSelected,
+    setSessions: () => setSessions,
+    setSortBy: () => setSortBy,
+    setView: () => setView,
+    setVisible: () => setVisible
+  });
+  var visible, sessions, filtered, filteredTabs, searchResults, selected, mode, view, focusedSession, sortBy, commandBuffer, currentWindowId, activeSession, selectSessionFor, movingTab, openSessionIds, getVisible, getSessions, getFiltered, getFilteredTabs, getSearchResults, getSelected, getMode, getView, getFocusedSession, getSortBy, getCommandBuffer, getCurrentWindowId, getActiveSession, getSelectSessionFor, getMovingTab, getOpenSessionIds, setVisible, setSessions, setFiltered, setFilteredTabs, setSearchResults, setSelected, setMode, setView, setFocusedSession, setSortBy, setCommandBuffer, setCurrentWindowId, setActiveSession, setSelectSessionFor, setMovingTab, setOpenSessionIds;
+  var init_state = __esm({
+    "src/content/state.ts"() {
+      "use strict";
+      visible = false;
+      sessions = [];
+      filtered = [];
+      filteredTabs = null;
+      searchResults = [];
+      selected = 0;
+      mode = "normal";
+      view = "sessions";
+      focusedSession = null;
+      sortBy = "recent";
+      commandBuffer = "";
+      currentWindowId = null;
+      activeSession = null;
+      selectSessionFor = null;
+      movingTab = null;
+      openSessionIds = [];
+      getVisible = () => visible;
+      getSessions = () => sessions;
+      getFiltered = () => filtered;
+      getFilteredTabs = () => filteredTabs;
+      getSearchResults = () => searchResults;
+      getSelected = () => selected;
+      getMode = () => mode;
+      getView = () => view;
+      getFocusedSession = () => focusedSession;
+      getSortBy = () => sortBy;
+      getCommandBuffer = () => commandBuffer;
+      getCurrentWindowId = () => currentWindowId;
+      getActiveSession = () => activeSession;
+      getSelectSessionFor = () => selectSessionFor;
+      getMovingTab = () => movingTab;
+      getOpenSessionIds = () => openSessionIds;
+      setVisible = (v) => {
+        visible = v;
+      };
+      setSessions = (s) => {
+        sessions = s;
+      };
+      setFiltered = (f) => {
+        filtered = f;
+      };
+      setFilteredTabs = (t) => {
+        filteredTabs = t;
+      };
+      setSearchResults = (r) => {
+        searchResults = r;
+      };
+      setSelected = (n) => {
+        selected = n;
+      };
+      setMode = (m) => {
+        mode = m;
+      };
+      setView = (v) => {
+        view = v;
+      };
+      setFocusedSession = (s) => {
+        focusedSession = s;
+      };
+      setSortBy = (s) => {
+        sortBy = s;
+      };
+      setCommandBuffer = (s) => {
+        commandBuffer = s;
+      };
+      setCurrentWindowId = (id) => {
+        currentWindowId = id;
+      };
+      setActiveSession = (s) => {
+        activeSession = s;
+      };
+      setSelectSessionFor = (v) => {
+        selectSessionFor = v;
+      };
+      setMovingTab = (v) => {
+        movingTab = v;
+      };
+      setOpenSessionIds = (ids) => {
+        openSessionIds = ids;
+      };
+    }
+  });
+
+  // src/content/ui/shadow-root.ts
+  var shadow_root_exports = {};
+  __export(shadow_root_exports, {
+    createShadowRoot: () => createShadowRoot,
+    destroyShadowRoot: () => destroyShadowRoot,
+    getOverlayEl: () => getOverlayEl,
+    getShadowRoot: () => getShadowRoot,
+    setOverlayEl: () => setOverlayEl
+  });
+  function createShadowRoot() {
+    const host = document.createElement("div");
+    host.id = "tab-sessionizer-host";
+    document.body.appendChild(host);
+    shadowRoot = host.attachShadow({ mode: "closed" });
+    return shadowRoot;
+  }
+  function getShadowRoot() {
+    return shadowRoot;
+  }
+  function getOverlayEl() {
+    return overlayEl;
+  }
+  function setOverlayEl(el) {
+    overlayEl = el;
+  }
+  function destroyShadowRoot() {
+    const host = document.getElementById("tab-sessionizer-host");
+    if (host) host.remove();
+    shadowRoot = null;
+    overlayEl = null;
+  }
+  var shadowRoot, overlayEl;
+  var init_shadow_root = __esm({
+    "src/content/ui/shadow-root.ts"() {
+      "use strict";
+      shadowRoot = null;
+      overlayEl = null;
+    }
+  });
+
+  // src/shared/messages.ts
+  function sendMessage(msg) {
+    const hasBrowserNamespace = typeof globalThis.browser !== "undefined";
+    if (hasBrowserNamespace) {
+      return chrome.runtime.sendMessage(msg).then((response) => {
+        if (response === void 0) {
+          throw new Error(`No response from background for message type: ${msg.type}`);
+        }
+        return response;
+      });
+    }
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage(msg, (response) => {
+        const err = chrome.runtime.lastError;
+        if (err != null) {
+          reject(new Error(err.message));
+        } else if (response === void 0) {
+          reject(new Error(`No response from background for message type: ${msg.type}`));
+        } else {
+          resolve(response);
+        }
+      });
+    });
+  }
+  var init_messages = __esm({
+    "src/shared/messages.ts"() {
+      "use strict";
+    }
+  });
+
+  // src/content/messaging.ts
+  var messaging_exports = {};
+  __export(messaging_exports, {
+    onPush: () => onPush,
+    registerPushListener: () => registerPushListener,
+    sendMessage: () => sendMessage
+  });
+  function onPush(handler) {
+    pushHandlers.push(handler);
+  }
+  function registerPushListener() {
+    chrome.runtime.onMessage.addListener((message) => {
+      for (const handler of pushHandlers) {
+        handler(message);
+      }
+    });
+  }
+  var pushHandlers;
+  var init_messaging = __esm({
+    "src/content/messaging.ts"() {
+      "use strict";
+      init_messages();
+      pushHandlers = [];
+    }
+  });
+
+  // src/content/ui/styles.ts
+  function getStyles() {
+    return `
             :host {
                 /* theme/Theme.qml \u2014 matte-black palette */
-                --bg:              ${g.bg};
-                --bg-alt:          ${g.bgAlt};
-                --fg:              ${g.fg};
-                --fg-muted:        ${g.fgMuted};
-                --fg-dim:          ${g.fgDim};
-                --fg-bright:       ${g.fgBright};
-                --border:          ${g.border};
-                --border-active:   ${g.borderActive};
-                --border-selected: ${g.borderSelected};
-                --warning:         ${g.warning};
-                --critical:        ${g.critical};
-                --bg-critical:     ${g.bgCritical};
-                --overlay:         ${g.overlay};
+                --bg:              ${palette.bg};
+                --bg-alt:          ${palette.bgAlt};
+                --fg:              ${palette.fg};
+                --fg-muted:        ${palette.fgMuted};
+                --fg-dim:          ${palette.fgDim};
+                --fg-bright:       ${palette.fgBright};
+                --border:          ${palette.border};
+                --border-active:   ${palette.borderActive};
+                --border-selected: ${palette.borderSelected};
+                --warning:         ${palette.warning};
+                --critical:        ${palette.critical};
+                --bg-critical:     ${palette.bgCritical};
+                --overlay:         ${palette.overlay};
 
                 --radius:          7px;
                 --radius-sm:       4px;
@@ -75,9 +308,12 @@
                 animation: palette-in var(--dur-fast) var(--ease);
             }
 
+            /* Keep the palette opaque throughout: if the browser throttles or
+               skips the animation, an opacity keyframe would leave the UI
+               invisible. Only the 4px slide is animated. */
             @keyframes palette-in {
-                from { opacity: 0; transform: translateY(4px); }
-                to   { opacity: 1; transform: translateY(0); }
+                from { transform: translateY(4px); }
+                to   { transform: translateY(0); }
             }
 
             /* \u2500\u2500 Header \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
@@ -552,18 +788,11 @@
             .help-modal.show {
                 display: flex;
                 flex-direction: column;
-                animation: modal-in var(--dur-fast) var(--ease);
             }
 
             .confirm-modal.show,
             .prompt-modal.show {
                 display: block;
-                animation: modal-in var(--dur-fast) var(--ease);
-            }
-
-            @keyframes modal-in {
-                from { opacity: 0; }
-                to   { opacity: 1; }
             }
 
             .help-modal {
@@ -746,8 +975,1926 @@
                 border: none;
                 border-radius: 0;
             }
-        `}var g,nt=m(()=>{"use strict";g={bg:"#000000",bgAlt:"#1e1e1e",fg:"#bebebe",fgMuted:"#8a8a8d",fgDim:"#555555",fgBright:"#eaeaea",border:"#2a2a2a",borderActive:"#3a3a3a",borderSelected:"#4a4a4a",warning:"#c63d3d",critical:"#D35F5F",bgCritical:"#631e1e",overlay:"rgba(0, 0, 0, 0.6)"}});var Me={};C(Me,{showToast:()=>b});function b(e,t){let s=p();if(!s)return;let o=s.querySelector(".toast");if(!o)return;let r=o.querySelector(".icon"),n=o.querySelector(".message");!r||!n||(t==="success"?(r.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',o.style.borderColor=g.borderSelected,r.style.color=g.fgBright):t==="info"?(r.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>',o.style.borderColor=g.borderActive,r.style.color=g.fgMuted):(r.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>',o.style.borderColor=g.critical,r.style.color=g.critical),n.textContent=e,o.classList.add("show"),Le&&clearTimeout(Le),Le=setTimeout(()=>{o.classList.remove("show"),Le=null},2500))}var Le,Z=m(()=>{"use strict";M();nt();Le=null});function Q(e,t,s){let o=p();if(!o)return;let r=o.querySelector(".confirm-modal");if(!r)return;let n=r.querySelector(".confirm-message");n&&(n.textContent=e),me=t,r.classList.add("show")}function Jt(){let e=p();if(!e)return;let t=e.querySelector(".confirm-modal");t&&t.classList.remove("show"),me&&(me(),me=null)}function Zt(){let e=p();if(!e)return;let t=e.querySelector(".confirm-modal");t&&t.classList.remove("show"),me=null}function Ce(){let e=p();return e?e.querySelector(".confirm-modal")?.classList.contains("show")??!1:!1}var me,fe=m(()=>{"use strict";M();me=null});var lt={};C(lt,{cancelPrompt:()=>ke,executePrompt:()=>at,hidePrompt:()=>Zs,isPromptVisible:()=>be,resetPromptState:()=>Qs,showPrompt:()=>ve});function Qt(e){let t=e.closest(".search-wrapper")?.querySelector("pre.caret-block");if(!t)return;let s=e.selectionStart??e.value.length,o=e.value.slice(0,s),r=e.value[s]??"\xA0",n=e.value.slice(s+1),a=document.createElement("span");a.textContent=r,t.replaceChildren(document.createTextNode(o),a,document.createTextNode(n))}function Js(e){e.classList.add("insert-mode"),Qt(e);let t=()=>Qt(e);e.addEventListener("input",t),e.addEventListener("keyup",t),e.addEventListener("mouseup",t),e.addEventListener("click",t),it=()=>{e.removeEventListener("input",t),e.removeEventListener("keyup",t),e.removeEventListener("mouseup",t),e.removeEventListener("click",t),e.classList.remove("insert-mode")}}function es(){it?.(),it=null}function ve(e,t,s,o){let r=p();if(!r)return;let n=r.querySelector(".prompt-modal");if(!n)return;let a=n.querySelector(".prompt-message"),i=n.querySelector(".prompt-input");a&&(a.textContent=e),i&&(i.value=t,Js(i)),ee=s,n.classList.add("show")}function at(){let e=p();if(!e)return;let t=e.querySelector(".prompt-modal"),o=t?.querySelector(".prompt-input")?.value??"";if(t&&t.classList.remove("show"),es(),ee){let r=ee;ee=null,r(o)}}function ke(){let e=p();if(!e)return;let t=e.querySelector(".prompt-modal");t&&t.classList.remove("show"),es(),ee=null}function Zs(){ke()}function be(){let e=p();return e?e.querySelector(".prompt-modal")?.classList.contains("show")??!1:!1}function Qs(){ee=null}var ee,it,j=m(()=>{"use strict";M();ee=null,it=null});var Se={};C(Se,{filterSessions:()=>eo,searchAllTabs:()=>dt,sortSessions:()=>Ne});function Ne(e,t){let s=[...e];return t==="recent"?s.sort((o,r)=>r.lastUsed-o.lastUsed):s.sort((o,r)=>o.name.localeCompare(r.name)),s}function eo(e,t){if(t==="")return[...e];let s=t.toLowerCase();return e.filter(o=>o.name.toLowerCase().includes(s))}function dt(e,t){if(e==="")return[];let s=e.toLowerCase(),o=[];for(let r of t)for(let n of r.tabs)(n.title.toLowerCase().includes(s)||n.url.toLowerCase().includes(s))&&o.push({...n,sessionId:r.id,sessionName:r.name});return o}var Y=m(()=>{"use strict"});function ss(e){try{let t=new URL(e);if(t.protocol!=="http:"&&t.protocol!=="https:"||typeof chrome>"u"||typeof chrome.runtime?.getURL!="function")return"";let s=new URL(chrome.runtime.getURL("/_favicon/"));return s.searchParams.set("pageUrl",t.href),s.searchParams.set("size","32"),s.toString()}catch{return""}}function os(e){try{let t=new URL(e);return t.protocol!=="http:"&&t.protocol!=="https:"?"":`${t.origin}/favicon.ico`}catch{return""}}function ts(e){try{return decodeURIComponent(e)}catch{return e}}function ge(e){try{let t=new URL(e);if(t.protocol==="file:"){let r=t.pathname.split("/").filter(Boolean).pop();return r!==void 0?ts(r):e}let s=t.hostname.replace(/^www\./,""),o=ts(t.pathname).replace(/\/+$/,"");return o===""?s:`${s}${o}`}catch{return e}}var ct=m(()=>{"use strict"});function te(e,t,s){let o=rs.get(e);(!o||o.view!==t)&&(e.textContent="",o={view:t,nodes:new Map},rs.set(e,o));let r=new Map,n=e.firstElementChild;for(let a of s){let i=o.nodes.get(a.key);i||(i=a.create()),a.update(i),r.set(a.key,i),n===i?n=n.nextElementSibling:e.insertBefore(i,n)}for(;n;){let a=n.nextElementSibling;n.remove(),n=a}o.nodes=r}function h(e,t,s){let o=document.createElement(e);return t&&(o.className=t),s!==void 0&&(o.textContent=s),o}function O(e,t){e&&e.textContent!==t&&(e.textContent=t)}function ns(e){try{return new URL(e).hostname}catch{return e}}function pt(e){let t=document.createElement("img");return t.className=e,t.alt="",t.draggable=!1,t}function to(e,t){let s=[e??""];return t!==void 0&&s.push(ss(t),os(t)),[...new Set(s.filter(o=>o!==""))]}function ut(e,t,s){let o=to(t,s),r=o[0];if(r===void 0){e.removeAttribute("src");return}if(e.dataset.failed===r)return;let n=e.getAttribute("src");if(n!==null&&o.includes(n))return;let a=0;e.onerror=()=>{a+=1;let i=o[a];if(i!==void 0){e.src=i;return}e.dataset.failed=r,e.removeAttribute("src")},e.src=r}function so(e,t){let s=t.slice(0,3),o=Array.from(e.querySelectorAll("img"));s.forEach((a,i)=>{let l=o[i];if(!l){l=pt("");let c=e.querySelector(".more-tabs");e.insertBefore(l,c)}ut(l,a.favIconUrl,a.url)});for(let a=s.length;a<o.length;a++)o[a]?.remove();let r=t.length>3?`+${t.length-3}`:"",n=e.querySelector(".more-tabs");r?(n||(n=h("span","more-tabs"),e.appendChild(n)),O(n,r)):n?.remove()}function mt(e){let t=e.querySelector("li.active");if(!t)return;let s=4,o=t.offsetTop,r=o+t.offsetHeight,n=e.scrollTop,a=n+e.clientHeight,i=Math.max(0,e.scrollHeight-e.clientHeight);o<n+s?e.scrollTop=Math.max(0,Math.min(o-s,i)):r>a-s&&(e.scrollTop=Math.min(r-e.clientHeight+s,i))}function is(e,t,s,o,r,n){if(t.length===0){te(e,"sessions",[{key:"@empty",create:()=>h("li","empty-message","No sessions saved. Press Alt+N to create one."),update:()=>{}}]);return}let a=t.map((i,l)=>({key:`s:${i.id}`,create:()=>{let c=h("li"),d=h("div","session-info");d.appendChild(h("div","session-name"));let y=h("div","session-meta");return y.appendChild(h("span","session-meta-count")),y.appendChild(h("span","session-badge")),d.appendChild(y),c.appendChild(d),c.appendChild(h("div","tab-preview")),c},update:c=>{c.className=l===s?"active":"",c.onclick=()=>n(l),O(c.querySelector(".session-name"),i.name),O(c.querySelector(".session-meta-count"),`${i.tabs.length} tab${i.tabs.length===1?"":"s"}`);let d=c.querySelector(".session-badge");d&&(o&&o===i.id?(d.className="session-badge active",O(d,"ACTIVE")):r.includes(i.id)?(d.className="session-badge open",O(d,"OPEN")):(d.className="session-badge",O(d,"")));let y=c.querySelector(".tab-preview");y&&so(y,i.tabs)}}));te(e,"sessions",a),mt(e)}function as(e,t,s,o,r){if(t.length===0){te(e,`tabs:${o}`,[{key:"@empty",create:()=>h("li","empty-message","No tabs in this session"),update:()=>{}}]);return}let n=t.map((a,i)=>({key:`t:${i}:${a.url}`,create:()=>{let l=h("li");l.appendChild(pt("favicon"));let c=h("div","tab-info");return c.appendChild(h("div","tab-title")),c.appendChild(h("div","tab-url")),l.appendChild(c),l},update:l=>{l.className=i===s?"active":"",l.onclick=()=>r(i);let c=l.querySelector(".favicon");c&&ut(c,a.favIconUrl,a.url);let d=a.title.trim();O(l.querySelector(".tab-title"),d!==""?a.title:ge(a.url)),O(l.querySelector(".tab-url"),ns(a.url))}}));te(e,`tabs:${o}`,n),mt(e)}function ls(e,t,s,o){if(t.length===0){te(e,"search",[{key:"@empty",create:()=>h("li","empty-message","No tabs found"),update:()=>{}}]);return}let r=t.map((n,a)=>({key:`r:${a}:${n.sessionId}:${n.url}`,create:()=>{let i=h("li");i.appendChild(pt("favicon"));let l=h("div","tab-info");return l.appendChild(h("div","tab-title")),l.appendChild(h("div","tab-url")),i.appendChild(l),i.appendChild(h("span","session-tag")),i},update:i=>{i.className=a===s?"active":"",i.onclick=()=>o(a);let l=i.querySelector(".favicon");l&&ut(l,n.favIconUrl,n.url);let c=n.title.trim();O(i.querySelector(".tab-title"),c!==""?n.title:ge(n.url)),O(i.querySelector(".tab-url"),ns(n.url)),O(i.querySelector(".session-tag"),n.sessionName??"")}}));te(e,"search",r),mt(e)}var rs,ds=m(()=>{"use strict";ct();rs=new WeakMap});function H(e){let t=p();if(!t)return;let s=t.querySelector(".mode-indicator");s&&(s.textContent=e.toUpperCase(),s.classList.toggle("insert",e==="insert"))}function cs(e){let t=p();if(!t)return;let s=t.querySelector(".view-indicator");s&&(s.textContent=e.toUpperCase())}function ps(e){let t=p();if(!t)return;let s=t.querySelector(".sort-indicator");s&&(s.textContent=e==="recent"?"Sorted by: Recent":"Sorted by: A-Z")}function us(e){let t=p();if(!t)return;let s=t.querySelector(".footer-hints");s&&(s.textContent=oo[e])}function Ae(e){let t=p();if(!t)return;let s=t.querySelector(".header-title");s&&(s.textContent=e)}function ms(e){let t=p();if(!t)return;let s=t.querySelector(".active-session-badge");s&&(e?(s.textContent=`Active: ${e}`,s.style.display="inline-block"):s.style.display="none")}var oo,se=m(()=>{"use strict";M();oo={sessions:"j/k move \xB7 Enter open \xB7 l tabs \xB7 s sort \xB7 q quit \xB7 ? help",tabs:"j/k move \xB7 Enter open \xB7 h back \xB7 q quit \xB7 ? help",search:"j/k move \xB7 Enter open \xB7 h back \xB7 q quit \xB7 ? help"}});var he={};C(he,{render:()=>w});function w(){let e=p();if(!e)return;let t=e.querySelector("ul");if(!t)return;let s=T(),o=f(),r=J(),n=r?.id??null,a=Je();if(s==="sessions"){let i=S();is(t,i,o,n,a,l=>{v(l),w()}),Ae("Sessions")}else if(s==="tabs"){let i=B(),l=$()??i?.tabs??[];as(t,l,o,"tabs",c=>{v(c),w()}),Ae(i?.name??"Tabs")}else if(s==="search"){let i=A();ls(t,i,o,l=>{v(l),w()}),Ae("Search All Tabs")}cs(s),us(s),ms(r?.name??null),ps(D())}var z=m(()=>{"use strict";E();M();ds();se()});var bt={};C(bt,{createHiddenInput:()=>ro,focusHiddenInput:()=>ft,removeHiddenInput:()=>vt});function ro(){R||(R=document.createElement("input"),R.type="text",R.setAttribute("aria-hidden","true"),R.tabIndex=-1,R.style.cssText="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none",document.body.appendChild(R),R.focus())}function ft(){R?.focus()}function vt(){R?.remove(),R=null}var R,we=m(()=>{"use strict";R=null});function xe(){let e=T(),t=f();if(e==="tabs"){let s=$();return s!==null?s[t]:B()?.tabs[t]}else if(e==="search")return A()[t]}function fs(){let e=T();if(e==="tabs")return B()??void 0;if(e==="search"){let t=A()[f()];return t?N().find(s=>s.id===t.sessionId):void 0}}async function vs(e){let t=e??xe();if(!t)return;let s=k();s!==null&&(await u({type:"OPEN_TAB",url:t.url,windowId:s}),I())}async function bs(e){let t=e??xe();t&&(await u({type:"OPEN_TAB_NEW_WINDOW",url:t.url}),I())}async function Ss(e,t){let s=e??xe(),o=t??fs();if(!s||!o)return;let r=T(),n=s.title.trim();Q(`Remove "${n!==""?s.title:ge(s.url)}" from session?`,async()=>{if(await u({type:"REMOVE_TAB_FROM_SESSION",sessionId:o.id,tabUrl:s.url}),b("Tab removed","success"),r==="search"){let a=await u({type:"GET_SESSIONS"}),{sortSessions:i}=await Promise.resolve().then(()=>(Y(),Se)),l=i(a,D());U(l),q(l);let c=A().filter(d=>!(d.url===s.url&&d.sessionId===o.id));if(K(c),c.length===0){let{exitSearchView:d}=await Promise.resolve().then(()=>(V(),ye));d()}else f()>=c.length&&v(Math.max(0,c.length-1)),w()}else{let a=await u({type:"GET_SESSIONS"}),{sortSessions:i}=await Promise.resolve().then(()=>(Y(),Se)),l=i(a,D());U(l),q(l);let c=l.find(d=>d.id===o.id)??null;if(W(c),!c||c.tabs.length===0){let{exitTabsView:d}=await Promise.resolve().then(()=>(V(),ye));d()}else f()>=c.tabs.length&&v(Math.max(0,c.tabs.length-1)),w()}})}async function gs(){let e=T(),t=xe(),s=fs();if(!t||!s)return;let o=t,r=s,a=N().filter(l=>l.id!==r.id);if(a.length===0){let l=function(c,d){ve(c,d,async y=>{if(!y||!y.trim()){b("Session name cannot be empty","error");return}let x=y.trim();if(N().some(Ge=>Ge.name.toLowerCase()===x.toLowerCase())){l(`"${x}" is already in use. Choose a different name:`,x);return}let ie=k();(await u({type:"CREATE_SESSION",name:x,tabs:[o],...ie!==null?{windowId:ie}:{}})).success?(await u({type:"REMOVE_TAB_FROM_SESSION",sessionId:r.id,tabUrl:o.url}),b(`Moved to new session "${x}"`,"success")):b("Failed to create session","error"),I()})};var i=l;l("No other sessions. Enter name for new session:","");return}pe({tab:o,fromSessionId:r.id}),P("sessions"),q(a),v(0),w()}async function Oe(){let e=T();if(e==="sessions"){let t=Xe();if(t!==null){let n=S()[f()];if(!n)return;let a=k()??0,i=await u({type:"MOVE_TAB_TO_SESSION",tab:t.tab,fromSessionId:t.fromSessionId,toSessionId:n.id,windowId:a});b(i.success?`Moved to "${n.name}"`:i.error??"Failed to move tab",i.success?"success":"error"),I();return}let s=le();if(s==="addAllTabs"||s==="addCurrentTab"){let n=S()[f()];if(!n)return;let a=k();if(s==="addAllTabs"&&a!==null){let i=await u({type:"GET_ALL_WINDOW_TABS",windowId:a,excludeGrouped:!0}),l=await u({type:"ADD_TABS_TO_SESSION",sessionId:n.id,tabs:i});b(l.success?`Added ${l.addedCount??0} tab(s) to "${n.name}"`:l.error??"Failed to add tabs",l.success?"success":"error")}else if(s==="addCurrentTab"){let i=await u({type:"GET_CURRENT_TAB"});if(i){let l=await u({type:"ADD_TAB_TO_SESSION",sessionId:n.id,tab:i});b(l.success?`Added tab to "${n.name}"`:l.error??"Failed",l.success?"success":"error")}}I();return}let{openSession:o}=await Promise.resolve().then(()=>(Te(),He));await o()}else if(e==="tabs"){let t=xe(),s=B();if(!t||!s)return;let o=k();if(o===null)return;await u({type:"OPEN_SEARCH_RESULT_TAB",url:t.url,sessionId:s.id,windowId:o}),I()}else if(e==="search"){let s=A()[f()];if(!s)return;let o=k();if(o===null)return;await u({type:"OPEN_SEARCH_RESULT_TAB",url:s.url,sessionId:s.sessionId,windowId:o}),I()}}async function hs(){let t=A()[f()];if(!t)return;let o=N().find(n=>n.id===t.sessionId);if(!o)return;let r=o.tabs.map(n=>n.url);await u({type:"OPEN_TABS_NEW_WINDOW",urls:r,sessionId:o.id}),I()}var St=m(()=>{"use strict";G();E();Z();fe();j();ct();z();V()});function ys(e){return Array.from(e.querySelectorAll(".help-item")).filter(t=>!t.hidden)}function no(e,t){let s=e.querySelector(".help-body");if(!s)return;let o=4,r=t.offsetTop,n=r+t.offsetHeight,a=s.scrollTop,i=a+s.clientHeight,l=Math.max(0,s.scrollHeight-s.clientHeight);r<a+o?s.scrollTop=Math.max(0,Math.min(r-o,l)):n>i-o&&(s.scrollTop=Math.min(n-s.clientHeight+o,l))}function xs(){let e=p();if(!e)return;let t=ys(e);if(t.length===0){F=0;return}F=Math.max(0,Math.min(t.length-1,F)),t.forEach((o,r)=>o.classList.toggle("selected",r===F));let s=t[F];s&&no(e,s)}function gt(){let e=p();if(!e)return;let s=(e.querySelector(".help-search")?.value??"").trim().toLowerCase();e.querySelectorAll(".help-item").forEach(n=>{let a=(n.textContent??"").toLowerCase();n.hidden=s!==""&&!a.includes(s)}),e.querySelectorAll(".help-section").forEach(n=>{let a=Array.from(n.querySelectorAll(".help-item")).some(i=>!i.hidden);n.hidden=!a});let o=Array.from(e.querySelectorAll(".help-item")).some(n=>!n.hidden),r=e.querySelector(".help-empty");r&&(r.hidden=o),F=0,xs()}function Ts(){let e=p();if(!e)return;let t=e.querySelector(".help-search"),s=e.querySelector(".help-modal pre.caret-block");if(!t||!s)return;let o=document.createElement("span");o.textContent="\xA0",s.replaceChildren(document.createTextNode(t.value),o)}function io(){let e=p();if(!e)return;let t=e.querySelector(".help-search");t&&(t.classList.add("insert-mode"),_("insert"),H("insert"),Ts())}function ws(){p()?.querySelector(".help-search")?.classList.remove("insert-mode"),_("normal"),H("normal")}function Es(e){let t=e.toLowerCase();if(t==="escape"||e==="?"){_s();return}switch(t){case"i":io();break;case"j":case"arrowdown":Re(1);break;case"k":case"arrowup":Re(-1);break}}function Is(e){if(e==="Escape"){ws();return}if(e==="Enter"){ws();return}if(e==="ArrowDown"){Re(1);return}if(e==="ArrowUp"){Re(-1);return}let s=p()?.querySelector(".help-search");if(s){if(e==="Backspace")s.value=s.value.slice(0,-1);else if(e==="Delete")s.value="";else if(e.length===1)s.value+=e;else return;Ts(),gt()}}function Re(e){let t=p();if(!t)return;let s=ys(t);s.length!==0&&(F=Math.max(0,Math.min(s.length-1,F+e)),xs())}function ao(){Ee=!0,F=0;let e=p();if(!e)return;let t=e.querySelector(".help-modal");if(!t)return;let s=e.querySelector(".help-search");s&&(s.value="",s.classList.remove("insert-mode")),gt(),t.classList.add("show")}function _s(){Ee=!1;let e=p();if(e){e.querySelector(".help-modal")?.classList.remove("show");let t=e.querySelector(".help-search");t&&(t.value="",t.classList.remove("insert-mode")),gt()}_("normal"),H("normal")}function Ls(){Ee?_s():ao()}function Be(){return Ee}function Ms(){Ee=!1,F=0}var Ee,F,Fe=m(()=>{"use strict";M();E();se();Ee=!1,F=0});function De(){let t=p()?.querySelector(".search-input");t&&t.classList.add("insert-mode"),Cs("")}function ht(){let t=p()?.querySelector(".search-input");t&&t.classList.remove("insert-mode")}function Cs(e){let s=p()?.querySelector(".palette pre.caret-block");if(!s)return;let o=document.createTextNode(e),r=document.createElement("span");r.textContent=(e.length>0,"\xA0"),s.replaceChildren(o,r)}function ks(e){if(Be()){Is(e);return}if(e==="Escape"){_("normal"),H("normal"),ht(),ft();return}if(e==="Enter"){Oe();return}if(e==="ArrowDown"){X(1);return}if(e==="ArrowUp"){X(-1);return}let s=p()?.querySelector(".search-input");if(s){if(e==="Backspace")s.value=s.value.slice(0,-1);else if(e==="Delete")s.value="";else if(e.length===1)s.value+=e;else return;Cs(s.value),s.dispatchEvent(new Event("input",{bubbles:!0}))}}var Pe=m(()=>{"use strict";E();se();M();we();V();St();Fe()});var ye={};C(ye,{destroy:()=>I,enterSearchView:()=>yt,enterTabsView:()=>wt,exitSearchView:()=>We,exitTabsView:()=>qe,move:()=>X});function Ve(){let t=p()?.querySelector(".search-input");t&&(t.value="")}function wt(e){let t=S(),s=e??t[f()];s&&(W(s),P("tabs"),de(null),v(0),Ve(),w())}function qe(){let e=B()?.id;if(P("sessions"),W(null),de(null),v(0),Ve(),e){let s=S().findIndex(o=>o.id===e);s>=0&&v(s)}w()}function yt(){P("search"),v(0),_("insert"),Ve(),De(),H("insert");let e=dt("",N());K(e),w()}function We(){P("sessions"),K([]),W(null),v(0),_("normal"),ht(),H("normal"),Ve(),w()}function X(e){let t=T(),s;if(t==="sessions")s=S().length;else if(t==="tabs"){let n=$();s=n!==null?n.length:B()?.tabs.length??0}else s=A().length;if(s===0)return;let o=f(),r=Math.max(0,Math.min(s-1,o+e));v(r),w()}function I(){rt(),vt(),Ms(),Ze(!1),v(0),_("normal"),P("sessions"),W(null),de(null),tt(null),pe(null),et(""),K([])}var V=m(()=>{"use strict";E();Y();M();z();we();Pe();se();Fe()});var He={};C(He,{confirmDeleteSession:()=>Et,deactivateSessionAndCloseTabs:()=>Tt,deleteSessionAndCloseTabs:()=>It,openSession:()=>lo,openSessionInCurrentWindow:()=>Ns,openSessionInNewWindow:()=>xt,reloadSessions:()=>oe,renameSession:()=>_t,saveNewSession:()=>co,toggleSort:()=>Lt});async function lo(){return Ns()}async function Ns(e){let t=S(),s=e??t[f()];if(!s)return;let o=k();if(o===null)return;let r=s.tabs.map(n=>n.url);await u({type:"OPEN_TABS",urls:r,windowId:o,sessionId:s.id}),b(`Opened "${s.name}"`,"success"),I()}async function xt(e){let t=S(),s=e??t[f()];if(!s)return;let o=s.tabs.map(n=>n.url),r=await u({type:"OPEN_TABS_NEW_WINDOW",urls:o,sessionId:s.id});r.success&&r.windowId!==void 0&&(s.lastUsed=Date.now(),await u({type:"SAVE_SESSION",session:s}),b(`Opened "${s.name}" in new window`,"success")),I()}async function Tt(){let e=J();if(!e){b("No active session to deactivate","error");return}Q(`Deactivate "${e.name}" and close all session tabs?`,async()=>{let t=k(),s={type:"DEACTIVATE_SESSION_AND_CLOSE_TABS"};t!==null&&(s.windowId=t);let o=await u(s);o.success?(b(`Deactivated "${o.sessionName}" and closed ${o.closedCount} tab(s)`,"success"),ce(null),await oe()):b(o.error??"Failed to deactivate session","error")})}async function Et(e){let t=S(),s=e??t[f()];s&&Q(`Delete session "${s.name}"?`,async()=>{await u({type:"DELETE_SESSION",sessionId:s.id}),b(`Deleted "${s.name}"`,"success"),J()?.id===s.id&&ce(null),await oe();let o=S();f()>=o.length&&v(Math.max(0,o.length-1)),w()})}async function It(e){let t=S(),s=e??t[f()];s&&Q(`Delete "${s.name}" and close all its tabs?`,async()=>{let o=await u({type:"DELETE_SESSION_AND_CLOSE_TABS",sessionId:s.id});o.success?b(`Deleted "${o.sessionName??s.name}" and closed ${o.closedCount??0} tab(s)`,"success"):b(o.error??"Failed","error"),await oe();let r=S();f()>=r.length&&v(Math.max(0,r.length-1)),w()})}async function _t(e){let t=S(),s=e??t[f()];if(!s)return;let o=s;function r(n,a){ve(n,a,async i=>{if(!i||!i.trim()){b("Name cannot be empty","error");return}let l=i.trim();if(N().some(d=>d.id!==o.id&&d.name.toLowerCase()===l.toLowerCase())){r(`"${l}" is already in use. Choose a different name:`,l);return}o.name=l,await u({type:"SAVE_SESSION",session:o}),b(`Renamed to "${l}"`,"success"),await oe(),w()})}r(`Rename "${o.name}" to:`,o.name)}async function co(e,t){let s=k(),o=[];if(t&&s!==null)o=await u({type:"GET_ALL_WINDOW_TABS",windowId:s,excludeGrouped:!0});else if(!t){let n=await u({type:"GET_CURRENT_TAB"});n&&(o=[n])}if((await u({type:"CREATE_SESSION",name:e.trim(),tabs:o,...s!==null?{windowId:s}:{}})).success){if(b(`Created session "${e.trim()}"`,"success"),await oe(),s!==null){let[n,a]=await Promise.all([u({type:"GET_ACTIVE_SESSION",windowId:s}),u({type:"GET_OPEN_SESSION_IDS"})]);ce(n),st(a)}w()}else b("Failed to create session","error")}async function oe(){let e=await u({type:"GET_SESSIONS"}),t=Ne(e,D());U(t),T()==="sessions"&&q(t)}async function Lt(){let t=D()==="recent"?"alpha":"recent";Qe(t);let s=Ne(N(),t);U(s),q(s),v(0),w()}var Te=m(()=>{"use strict";G();E();Z();fe();j();Y();z();V()});function Os(e,t){let s=e.pendingKey;if(s!==null&&t===s){let o=As[s];if(o!==void 0)return{next:{buffer:"",pendingKey:null},result:{kind:"command",name:o}}}return t in As?{next:{buffer:t,pendingKey:t},result:{kind:"none"}}:{next:{buffer:"",pendingKey:null},result:{kind:"none"}}}var As,Hs=m(()=>{"use strict";As={d:"dd",f:"ff"}});function ze(){Mt={buffer:"",pendingKey:null},re!==null&&(clearTimeout(re),re=null)}function po(e){re!==null&&clearTimeout(re),re=setTimeout(()=>{Rs(e),ze()},500)}function Rs(e){let t=T(),s=S();if(e==="O"){t==="sessions"?xt():t==="tabs"?bs():t==="search"&&hs();return}if(e==="D"){t==="sessions"&&Et();return}switch(e.toLowerCase()){case"j":case"arrowdown":X(1);break;case"k":case"arrowup":X(-1);break;case"enter":Oe();break;case"i":_("insert"),H("insert"),De();break;case"escape":t==="search"?We():t==="tabs"?qe():I();break;case"l":t==="sessions"&&wt();break;case"h":t==="tabs"?qe():t==="search"&&We();break;case"r":t==="sessions"&&_t();break;case"s":t==="sessions"&&Lt();break;case"o":e==="o"&&(t==="tabs"||t==="search")&&vs();break;case"d":e==="d"&&t==="sessions"&&Tt();break;case"m":(t==="tabs"||t==="search")&&gs();break;case"n":t==="sessions"&&le()==="addCurrentTab"&&Ct();break}}async function $e(e,t){if(Ce()){let r=e.toLowerCase();return r==="enter"?Jt():r==="escape"&&Zt(),!0}if(be()){let r=e.toLowerCase();return r==="escape"?ke():r==="enter"&&at(),!0}if(e.toLowerCase()==="q")return ze(),I(),!0;if(Be())return Es(e),!0;if(e==="?")return Ls(),!0;let{next:s,result:o}=Os(Mt,e);if(Mt=s,o.kind==="command"){switch(ze(),o.name){case"gg":v(0);break;case"dd":T()==="sessions"?It():(T()==="tabs"||T()==="search")&&Ss();break;case"ff":yt();break}return!0}return s.pendingKey!==null?(po(e),!0):(ze(),Rs(e),!0)}var Mt,re,Bs=m(()=>{"use strict";E();Te();St();V();Fe();fe();j();se();Pe();Fs();Hs();Mt={buffer:"",pendingKey:null},re=null});var Ps={};C(Ps,{registerKeyboardHandler:()=>fo,unregisterKeyboardHandler:()=>vo});function mo(e,t){let o=p()?.querySelector(t);if(o){if(e==="Backspace")o.value=o.value.slice(0,-1);else if(e==="Delete")o.value="";else if(e.length===1)o.value+=e;else return;o.dispatchEvent(new Event("input",{bubbles:!0}))}}function Ds(e){if(!je()||uo.has(e.key)||(e.ctrlKey||e.metaKey)&&!e.altKey)return;e.stopImmediatePropagation(),e.stopPropagation(),e.preventDefault();let t=Ye();if(be()){let s=e.key.toLowerCase();s==="escape"||s==="enter"?$e(e.key,e.shiftKey):mo(e.key,".prompt-input");return}if(Ce()){let s=e.key.toLowerCase();(s==="escape"||s==="enter")&&$e(e.key,e.shiftKey);return}if(t==="insert"){ks(e.key);return}$e(e.key,e.shiftKey)}function fo(){window.addEventListener("keydown",Ds,!0)}function vo(){window.removeEventListener("keydown",Ds,!0)}var uo,Vs=m(()=>{"use strict";E();M();Bs();Pe();j();fe();uo=new Set(["Shift","Control","Alt","Meta","CapsLock"])});var Ue={};C(Ue,{getTemplate:()=>bo});function bo(){return`
-            <style>${Xt()}</style>
+        `;
+  }
+  var palette;
+  var init_styles = __esm({
+    "src/content/ui/styles.ts"() {
+      "use strict";
+      palette = {
+        bg: "#000000",
+        bgAlt: "#1e1e1e",
+        fg: "#bebebe",
+        fgMuted: "#8a8a8d",
+        fgDim: "#555555",
+        fgBright: "#eaeaea",
+        border: "#2a2a2a",
+        borderActive: "#3a3a3a",
+        borderSelected: "#4a4a4a",
+        warning: "#c63d3d",
+        critical: "#D35F5F",
+        bgCritical: "#631e1e",
+        overlay: "rgba(0, 0, 0, 0.6)"
+      };
+    }
+  });
+
+  // src/content/ui/toast.ts
+  var toast_exports = {};
+  __export(toast_exports, {
+    showToast: () => showToast
+  });
+  function showToast(message, type) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const toast = root.querySelector(".toast");
+    if (!toast) return;
+    const icon = toast.querySelector(".icon");
+    const msg = toast.querySelector(".message");
+    if (!icon || !msg) return;
+    if (type === "success") {
+      icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
+      toast.style.borderColor = palette.borderSelected;
+      icon.style.color = palette.fgBright;
+    } else if (type === "info") {
+      icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`;
+      toast.style.borderColor = palette.borderActive;
+      icon.style.color = palette.fgMuted;
+    } else {
+      icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`;
+      toast.style.borderColor = palette.critical;
+      icon.style.color = palette.critical;
+    }
+    msg.textContent = message;
+    toast.classList.add("show");
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove("show");
+      toastTimeout = null;
+    }, 2500);
+  }
+  var toastTimeout;
+  var init_toast = __esm({
+    "src/content/ui/toast.ts"() {
+      "use strict";
+      init_shadow_root();
+      init_styles();
+      toastTimeout = null;
+    }
+  });
+
+  // src/content/ui/confirm-modal.ts
+  function showConfirm(message, onConfirm, onCancel) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const confirmModal = root.querySelector(".confirm-modal");
+    if (!confirmModal) return;
+    const msgEl = confirmModal.querySelector(".confirm-message");
+    if (msgEl) msgEl.textContent = message;
+    confirmCallback = onConfirm;
+    confirmModal.classList.add("show");
+  }
+  function executeConfirm() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const confirmModal = root.querySelector(".confirm-modal");
+    if (confirmModal) confirmModal.classList.remove("show");
+    if (confirmCallback) {
+      confirmCallback();
+      confirmCallback = null;
+    }
+  }
+  function cancelConfirm() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const confirmModal = root.querySelector(".confirm-modal");
+    if (confirmModal) confirmModal.classList.remove("show");
+    confirmCallback = null;
+  }
+  function isConfirmVisible() {
+    const root = getShadowRoot();
+    if (!root) return false;
+    const confirmModal = root.querySelector(".confirm-modal");
+    return confirmModal?.classList.contains("show") ?? false;
+  }
+  var confirmCallback;
+  var init_confirm_modal = __esm({
+    "src/content/ui/confirm-modal.ts"() {
+      "use strict";
+      init_shadow_root();
+      confirmCallback = null;
+    }
+  });
+
+  // src/content/ui/prompt-modal.ts
+  var prompt_modal_exports = {};
+  __export(prompt_modal_exports, {
+    cancelPrompt: () => cancelPrompt,
+    executePrompt: () => executePrompt,
+    hidePrompt: () => hidePrompt,
+    isPromptVisible: () => isPromptVisible,
+    resetPromptState: () => resetPromptState,
+    showPrompt: () => showPrompt
+  });
+  function syncCaretBlock(inputEl) {
+    const pre = inputEl.closest(".search-wrapper")?.querySelector("pre.caret-block");
+    if (!pre) return;
+    const pos = inputEl.selectionStart ?? inputEl.value.length;
+    const before = inputEl.value.slice(0, pos);
+    const cursorChar = inputEl.value[pos] ?? "\xA0";
+    const after = inputEl.value.slice(pos + 1);
+    const span = document.createElement("span");
+    span.textContent = cursorChar;
+    pre.replaceChildren(document.createTextNode(before), span, document.createTextNode(after));
+  }
+  function activatePromptCaret(inputEl) {
+    inputEl.classList.add("insert-mode");
+    syncCaretBlock(inputEl);
+    const handler = () => syncCaretBlock(inputEl);
+    inputEl.addEventListener("input", handler);
+    inputEl.addEventListener("keyup", handler);
+    inputEl.addEventListener("mouseup", handler);
+    inputEl.addEventListener("click", handler);
+    caretSyncCleanup = () => {
+      inputEl.removeEventListener("input", handler);
+      inputEl.removeEventListener("keyup", handler);
+      inputEl.removeEventListener("mouseup", handler);
+      inputEl.removeEventListener("click", handler);
+      inputEl.classList.remove("insert-mode");
+    };
+  }
+  function deactivatePromptCaret() {
+    caretSyncCleanup?.();
+    caretSyncCleanup = null;
+  }
+  function showPrompt(message, defaultValue, onSubmit, onCancel) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const promptModal = root.querySelector(".prompt-modal");
+    if (!promptModal) return;
+    const msgEl = promptModal.querySelector(".prompt-message");
+    const inputEl = promptModal.querySelector(".prompt-input");
+    if (msgEl) msgEl.textContent = message;
+    if (inputEl) {
+      inputEl.value = defaultValue;
+      activatePromptCaret(inputEl);
+    }
+    promptCallback = onSubmit;
+    promptModal.classList.add("show");
+  }
+  function executePrompt() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const promptModal = root.querySelector(".prompt-modal");
+    const inputEl = promptModal?.querySelector(".prompt-input");
+    const value = inputEl?.value ?? "";
+    if (promptModal) promptModal.classList.remove("show");
+    deactivatePromptCaret();
+    if (promptCallback) {
+      const cb = promptCallback;
+      promptCallback = null;
+      cb(value);
+    }
+  }
+  function cancelPrompt() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const promptModal = root.querySelector(".prompt-modal");
+    if (promptModal) promptModal.classList.remove("show");
+    deactivatePromptCaret();
+    promptCallback = null;
+  }
+  function hidePrompt() {
+    cancelPrompt();
+  }
+  function isPromptVisible() {
+    const root = getShadowRoot();
+    if (!root) return false;
+    const promptModal = root.querySelector(".prompt-modal");
+    return promptModal?.classList.contains("show") ?? false;
+  }
+  function resetPromptState() {
+    promptCallback = null;
+  }
+  var promptCallback, caretSyncCleanup;
+  var init_prompt_modal = __esm({
+    "src/content/ui/prompt-modal.ts"() {
+      "use strict";
+      init_shadow_root();
+      promptCallback = null;
+      caretSyncCleanup = null;
+    }
+  });
+
+  // src/content/data.ts
+  var data_exports = {};
+  __export(data_exports, {
+    filterSessions: () => filterSessions,
+    searchAllTabs: () => searchAllTabs,
+    sortSessions: () => sortSessions
+  });
+  function sortSessions(sessions2, mode2) {
+    const copy = [...sessions2];
+    if (mode2 === "recent") {
+      copy.sort((a, b) => b.lastUsed - a.lastUsed);
+    } else {
+      copy.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return copy;
+  }
+  function filterSessions(sessions2, query) {
+    if (query === "") return [...sessions2];
+    const q = query.toLowerCase();
+    return sessions2.filter((s) => s.name.toLowerCase().includes(q));
+  }
+  function searchAllTabs(query, sessions2) {
+    if (query === "") return [];
+    const q = query.toLowerCase();
+    const results = [];
+    for (const session of sessions2) {
+      for (const tab of session.tabs) {
+        if (tab.title.toLowerCase().includes(q) || tab.url.toLowerCase().includes(q)) {
+          results.push({
+            ...tab,
+            sessionId: session.id,
+            sessionName: session.name
+          });
+        }
+      }
+    }
+    return results;
+  }
+  var init_data = __esm({
+    "src/content/data.ts"() {
+      "use strict";
+    }
+  });
+
+  // src/shared/tab-display.ts
+  function browserFaviconUrl(pageUrl) {
+    try {
+      const parsed = new URL(pageUrl);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+      if (typeof chrome === "undefined" || typeof chrome.runtime?.getURL !== "function") return "";
+      if (typeof chrome.runtime.getManifest === "function") {
+        const permissions = chrome.runtime.getManifest()?.permissions;
+        if (permissions !== void 0 && !permissions.includes("favicon")) return "";
+      }
+      const url = new URL(chrome.runtime.getURL("/_favicon/"));
+      url.searchParams.set("pageUrl", parsed.href);
+      url.searchParams.set("size", "32");
+      return url.toString();
+    } catch {
+      return "";
+    }
+  }
+  function siteFaviconUrl(pageUrl) {
+    try {
+      const parsed = new URL(pageUrl);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+      return `${parsed.origin}/favicon.ico`;
+    } catch {
+      return "";
+    }
+  }
+  function safeDecode(value) {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+  function displayTitleFromUrl(pageUrl) {
+    try {
+      const parsed = new URL(pageUrl);
+      if (parsed.protocol === "file:") {
+        const filename = parsed.pathname.split("/").filter(Boolean).pop();
+        return filename !== void 0 ? safeDecode(filename) : pageUrl;
+      }
+      const host = parsed.hostname.replace(/^www\./, "");
+      const path = safeDecode(parsed.pathname).replace(/\/+$/, "");
+      return path === "" ? host : `${host}${path}`;
+    } catch {
+      return pageUrl;
+    }
+  }
+  var init_tab_display = __esm({
+    "src/shared/tab-display.ts"() {
+      "use strict";
+    }
+  });
+
+  // src/content/ui/list.ts
+  function reconcile(ul, view2, specs) {
+    let state = listStates.get(ul);
+    if (!state || state.view !== view2) {
+      ul.textContent = "";
+      state = { view: view2, nodes: /* @__PURE__ */ new Map() };
+      listStates.set(ul, state);
+    }
+    const next = /* @__PURE__ */ new Map();
+    let cursor = ul.firstElementChild;
+    for (const spec of specs) {
+      let li = state.nodes.get(spec.key);
+      if (!li) {
+        li = spec.create();
+      }
+      spec.update(li);
+      next.set(spec.key, li);
+      if (cursor === li) {
+        cursor = cursor.nextElementSibling;
+      } else {
+        ul.insertBefore(li, cursor);
+      }
+    }
+    while (cursor) {
+      const nextCursor = cursor.nextElementSibling;
+      cursor.remove();
+      cursor = nextCursor;
+    }
+    state.nodes = next;
+  }
+  function createEl(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== void 0) node.textContent = text;
+    return node;
+  }
+  function setText(node, text) {
+    if (node && node.textContent !== text) node.textContent = text;
+  }
+  function hostnameOf(url) {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return url;
+    }
+  }
+  function createFavicon(className) {
+    const img = document.createElement("img");
+    img.className = className;
+    img.alt = "";
+    img.draggable = false;
+    return img;
+  }
+  function faviconCandidates(url, pageUrl) {
+    const candidates = [url ?? ""];
+    if (pageUrl !== void 0) {
+      candidates.push(browserFaviconUrl(pageUrl), siteFaviconUrl(pageUrl));
+    }
+    return [...new Set(candidates.filter((candidate) => candidate !== ""))];
+  }
+  function setFavicon(img, url, pageUrl) {
+    const candidates = faviconCandidates(url, pageUrl);
+    const src = candidates[0];
+    if (src === void 0) {
+      img.removeAttribute("src");
+      return;
+    }
+    if (img.dataset.failed === src) return;
+    const current = img.getAttribute("src");
+    if (current !== null && candidates.includes(current)) return;
+    let attempt = 0;
+    img.onerror = () => {
+      attempt += 1;
+      const next = candidates[attempt];
+      if (next !== void 0) {
+        img.src = next;
+        return;
+      }
+      img.dataset.failed = src;
+      img.removeAttribute("src");
+    };
+    img.src = src;
+  }
+  function syncPreview(preview, tabs) {
+    const shown = tabs.slice(0, 3);
+    const images = Array.from(preview.querySelectorAll("img"));
+    shown.forEach((tab, i) => {
+      let img = images[i];
+      if (!img) {
+        img = createFavicon("");
+        const moreEl = preview.querySelector(".more-tabs");
+        preview.insertBefore(img, moreEl);
+      }
+      setFavicon(img, tab.favIconUrl, tab.url);
+    });
+    for (let i = shown.length; i < images.length; i++) {
+      images[i]?.remove();
+    }
+    const overflow = tabs.length > 3 ? `+${tabs.length - 3}` : "";
+    let more = preview.querySelector(".more-tabs");
+    if (!overflow) {
+      more?.remove();
+    } else {
+      if (!more) {
+        more = createEl("span", "more-tabs");
+        preview.appendChild(more);
+      }
+      setText(more, overflow);
+    }
+  }
+  function scrollActiveIntoView(ul) {
+    const active = ul.querySelector("li.active");
+    if (!active) return;
+    const edge = 4;
+    const itemTop = active.offsetTop;
+    const itemBottom = itemTop + active.offsetHeight;
+    const viewTop = ul.scrollTop;
+    const viewBottom = viewTop + ul.clientHeight;
+    const maxScroll = Math.max(0, ul.scrollHeight - ul.clientHeight);
+    if (itemTop < viewTop + edge) {
+      ul.scrollTop = Math.max(0, Math.min(itemTop - edge, maxScroll));
+    } else if (itemBottom > viewBottom - edge) {
+      ul.scrollTop = Math.min(itemBottom - ul.clientHeight + edge, maxScroll);
+    }
+  }
+  function buildSessionListItems(ul, sessions2, selectedIndex, activeSessionId, openSessionIds2, onSelect) {
+    if (sessions2.length === 0) {
+      reconcile(ul, "sessions", [
+        {
+          key: "@empty",
+          create: () => createEl("li", "empty-message", "No sessions saved. Press Alt+N to create one."),
+          update: () => {
+          }
+        }
+      ]);
+      return;
+    }
+    const specs = sessions2.map((item, i) => ({
+      key: `s:${item.id}`,
+      create: () => {
+        const li = createEl("li");
+        const info = createEl("div", "session-info");
+        info.appendChild(createEl("div", "session-name"));
+        const meta = createEl("div", "session-meta");
+        meta.appendChild(createEl("span", "session-meta-count"));
+        meta.appendChild(createEl("span", "session-badge"));
+        info.appendChild(meta);
+        li.appendChild(info);
+        li.appendChild(createEl("div", "tab-preview"));
+        return li;
+      },
+      update: (li) => {
+        li.className = i === selectedIndex ? "active" : "";
+        li.onclick = () => onSelect(i);
+        setText(li.querySelector(".session-name"), item.name);
+        setText(
+          li.querySelector(".session-meta-count"),
+          `${item.tabs.length} tab${item.tabs.length === 1 ? "" : "s"}`
+        );
+        const badge = li.querySelector(".session-badge");
+        if (badge) {
+          if (activeSessionId && activeSessionId === item.id) {
+            badge.className = "session-badge active";
+            setText(badge, "ACTIVE");
+          } else if (openSessionIds2.includes(item.id)) {
+            badge.className = "session-badge open";
+            setText(badge, "OPEN");
+          } else {
+            badge.className = "session-badge";
+            setText(badge, "");
+          }
+        }
+        const preview = li.querySelector(".tab-preview");
+        if (preview) syncPreview(preview, item.tabs);
+      }
+    }));
+    reconcile(ul, "sessions", specs);
+    scrollActiveIntoView(ul);
+  }
+  function buildTabListItems(ul, tabs, selectedIndex, view2, onSelect) {
+    if (tabs.length === 0) {
+      reconcile(ul, `tabs:${view2}`, [
+        {
+          key: "@empty",
+          create: () => createEl("li", "empty-message", "No tabs in this session"),
+          update: () => {
+          }
+        }
+      ]);
+      return;
+    }
+    const specs = tabs.map((item, i) => ({
+      key: `t:${i}:${item.url}`,
+      create: () => {
+        const li = createEl("li");
+        li.appendChild(createFavicon("favicon"));
+        const info = createEl("div", "tab-info");
+        info.appendChild(createEl("div", "tab-title"));
+        info.appendChild(createEl("div", "tab-url"));
+        li.appendChild(info);
+        return li;
+      },
+      update: (li) => {
+        li.className = i === selectedIndex ? "active" : "";
+        li.onclick = () => onSelect(i);
+        const img = li.querySelector(".favicon");
+        if (img) setFavicon(img, item.favIconUrl, item.url);
+        const title = item.title.trim();
+        setText(li.querySelector(".tab-title"), title !== "" ? item.title : displayTitleFromUrl(item.url));
+        setText(li.querySelector(".tab-url"), hostnameOf(item.url));
+      }
+    }));
+    reconcile(ul, `tabs:${view2}`, specs);
+    scrollActiveIntoView(ul);
+  }
+  function buildSearchResultItems(ul, results, selectedIndex, onSelect) {
+    if (results.length === 0) {
+      reconcile(ul, "search", [
+        {
+          key: "@empty",
+          create: () => createEl("li", "empty-message", "No tabs found"),
+          update: () => {
+          }
+        }
+      ]);
+      return;
+    }
+    const specs = results.map((item, i) => ({
+      key: `r:${i}:${item.sessionId}:${item.url}`,
+      create: () => {
+        const li = createEl("li");
+        li.appendChild(createFavicon("favicon"));
+        const info = createEl("div", "tab-info");
+        info.appendChild(createEl("div", "tab-title"));
+        info.appendChild(createEl("div", "tab-url"));
+        li.appendChild(info);
+        li.appendChild(createEl("span", "session-tag"));
+        return li;
+      },
+      update: (li) => {
+        li.className = i === selectedIndex ? "active" : "";
+        li.onclick = () => onSelect(i);
+        const img = li.querySelector(".favicon");
+        if (img) setFavicon(img, item.favIconUrl, item.url);
+        const title = item.title.trim();
+        setText(li.querySelector(".tab-title"), title !== "" ? item.title : displayTitleFromUrl(item.url));
+        setText(li.querySelector(".tab-url"), hostnameOf(item.url));
+        setText(li.querySelector(".session-tag"), item.sessionName ?? "");
+      }
+    }));
+    reconcile(ul, "search", specs);
+    scrollActiveIntoView(ul);
+  }
+  var listStates;
+  var init_list = __esm({
+    "src/content/ui/list.ts"() {
+      "use strict";
+      init_tab_display();
+      listStates = /* @__PURE__ */ new WeakMap();
+    }
+  });
+
+  // src/content/ui/indicators.ts
+  function updateModeBadge(mode2) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const modeIndicator = root.querySelector(".mode-indicator");
+    if (modeIndicator) {
+      modeIndicator.textContent = mode2.toUpperCase();
+      modeIndicator.classList.toggle("insert", mode2 === "insert");
+    }
+  }
+  function updateViewBadge(view2) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const viewIndicator = root.querySelector(".view-indicator");
+    if (viewIndicator) {
+      viewIndicator.textContent = view2.toUpperCase();
+    }
+  }
+  function updateSortBadge(sortBy2) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const sortIndicator = root.querySelector(".sort-indicator");
+    if (sortIndicator) {
+      sortIndicator.textContent = sortBy2 === "recent" ? "Sorted by: Recent" : "Sorted by: A-Z";
+    }
+  }
+  function updateFooterHints(view2) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const hints = root.querySelector(".footer-hints");
+    if (hints) {
+      hints.textContent = VIEW_HINTS[view2];
+    }
+  }
+  function updateHeaderTitle(title) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const headerTitle = root.querySelector(".header-title");
+    if (headerTitle) {
+      headerTitle.textContent = title;
+    }
+  }
+  function updateActiveSessionBadge(sessionName) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const badge = root.querySelector(".active-session-badge");
+    if (badge) {
+      if (sessionName) {
+        badge.textContent = `Active: ${sessionName}`;
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+    }
+  }
+  var VIEW_HINTS;
+  var init_indicators = __esm({
+    "src/content/ui/indicators.ts"() {
+      "use strict";
+      init_shadow_root();
+      VIEW_HINTS = {
+        sessions: "j/k move \xB7 Enter open \xB7 l tabs \xB7 s sort \xB7 q quit \xB7 ? help",
+        tabs: "j/k move \xB7 Enter open \xB7 h back \xB7 q quit \xB7 ? help",
+        search: "j/k move \xB7 Enter open \xB7 h back \xB7 q quit \xB7 ? help"
+      };
+    }
+  });
+
+  // src/content/render.ts
+  var render_exports = {};
+  __export(render_exports, {
+    render: () => render
+  });
+  function render() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const ul = root.querySelector("ul");
+    if (!ul) return;
+    const view2 = getView();
+    const selected2 = getSelected();
+    const activeSession2 = getActiveSession();
+    const activeSessionId = activeSession2?.id ?? null;
+    const openSessionIds2 = getOpenSessionIds();
+    if (view2 === "sessions") {
+      const filtered2 = getFiltered();
+      buildSessionListItems(ul, filtered2, selected2, activeSessionId, openSessionIds2, (i) => {
+        setSelected(i);
+        render();
+      });
+      updateHeaderTitle("Sessions");
+    } else if (view2 === "tabs") {
+      const focusedSession2 = getFocusedSession();
+      const tabs = getFilteredTabs() ?? focusedSession2?.tabs ?? [];
+      buildTabListItems(ul, tabs, selected2, "tabs", (i) => {
+        setSelected(i);
+        render();
+      });
+      updateHeaderTitle(focusedSession2?.name ?? "Tabs");
+    } else if (view2 === "search") {
+      const results = getSearchResults();
+      buildSearchResultItems(ul, results, selected2, (i) => {
+        setSelected(i);
+        render();
+      });
+      updateHeaderTitle("Search All Tabs");
+    }
+    updateViewBadge(view2);
+    updateFooterHints(view2);
+    updateActiveSessionBadge(activeSession2?.name ?? null);
+    updateSortBadge(getSortBy());
+  }
+  var init_render = __esm({
+    "src/content/render.ts"() {
+      "use strict";
+      init_state();
+      init_shadow_root();
+      init_list();
+      init_indicators();
+    }
+  });
+
+  // src/content/hidden-input.ts
+  var hidden_input_exports = {};
+  __export(hidden_input_exports, {
+    createHiddenInput: () => createHiddenInput,
+    focusHiddenInput: () => focusHiddenInput,
+    removeHiddenInput: () => removeHiddenInput
+  });
+  function createHiddenInput() {
+    if (hiddenInput) return;
+    hiddenInput = document.createElement("input");
+    hiddenInput.type = "text";
+    hiddenInput.setAttribute("aria-hidden", "true");
+    hiddenInput.tabIndex = -1;
+    hiddenInput.style.cssText = "position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none";
+    document.body.appendChild(hiddenInput);
+    hiddenInput.focus();
+  }
+  function focusHiddenInput() {
+    hiddenInput?.focus();
+  }
+  function removeHiddenInput() {
+    hiddenInput?.remove();
+    hiddenInput = null;
+  }
+  var hiddenInput;
+  var init_hidden_input = __esm({
+    "src/content/hidden-input.ts"() {
+      "use strict";
+      hiddenInput = null;
+    }
+  });
+
+  // src/content/actions/tab-actions.ts
+  function getSelectedTab() {
+    const view2 = getView();
+    const idx = getSelected();
+    if (view2 === "tabs") {
+      const ft = getFilteredTabs();
+      return ft !== null ? ft[idx] : getFocusedSession()?.tabs[idx];
+    } else if (view2 === "search") {
+      return getSearchResults()[idx];
+    }
+    return void 0;
+  }
+  function getSessionForSelectedTab() {
+    const view2 = getView();
+    if (view2 === "tabs") {
+      return getFocusedSession() ?? void 0;
+    } else if (view2 === "search") {
+      const result = getSearchResults()[getSelected()];
+      if (!result) return void 0;
+      return getSessions().find((s) => s.id === result.sessionId);
+    }
+    return void 0;
+  }
+  async function openTabInCurrentWindow(tab) {
+    const t = tab ?? getSelectedTab();
+    if (!t) return;
+    const windowId = getCurrentWindowId();
+    if (windowId === null) return;
+    await sendMessage({ type: "OPEN_TAB", url: t.url, windowId });
+    destroy();
+  }
+  async function openTabInNewWindow(tab) {
+    const t = tab ?? getSelectedTab();
+    if (!t) return;
+    await sendMessage({ type: "OPEN_TAB_NEW_WINDOW", url: t.url });
+    destroy();
+  }
+  async function confirmDeleteTab(tab, session) {
+    const t = tab ?? getSelectedTab();
+    const ownerSession = session ?? getSessionForSelectedTab();
+    if (!t || !ownerSession) return;
+    const view2 = getView();
+    const title = t.title.trim();
+    showConfirm(`Remove "${title !== "" ? t.title : displayTitleFromUrl(t.url)}" from session?`, async () => {
+      await sendMessage({
+        type: "REMOVE_TAB_FROM_SESSION",
+        sessionId: ownerSession.id,
+        tabUrl: t.url
+      });
+      showToast("Tab removed", "success");
+      if (view2 === "search") {
+        const updatedSessions = await sendMessage({ type: "GET_SESSIONS" });
+        const { sortSessions: sortSessions3 } = await Promise.resolve().then(() => (init_data(), data_exports));
+        const sorted = sortSessions3(updatedSessions, getSortBy());
+        setSessions(sorted);
+        setFiltered(sorted);
+        const updatedResults = getSearchResults().filter(
+          (r) => !(r.url === t.url && r.sessionId === ownerSession.id)
+        );
+        setSearchResults(updatedResults);
+        if (updatedResults.length === 0) {
+          const { exitSearchView: exitSearchView2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));
+          exitSearchView2();
+        } else {
+          if (getSelected() >= updatedResults.length) {
+            setSelected(Math.max(0, updatedResults.length - 1));
+          }
+          render();
+        }
+      } else {
+        const updatedSessions = await sendMessage({ type: "GET_SESSIONS" });
+        const { sortSessions: sortSessions3 } = await Promise.resolve().then(() => (init_data(), data_exports));
+        const sorted = sortSessions3(updatedSessions, getSortBy());
+        setSessions(sorted);
+        setFiltered(sorted);
+        const updatedSession = sorted.find((s) => s.id === ownerSession.id) ?? null;
+        setFocusedSession(updatedSession);
+        if (!updatedSession || updatedSession.tabs.length === 0) {
+          const { exitTabsView: exitTabsView2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));
+          exitTabsView2();
+        } else {
+          if (getSelected() >= updatedSession.tabs.length) {
+            setSelected(Math.max(0, updatedSession.tabs.length - 1));
+          }
+          render();
+        }
+      }
+    });
+  }
+  async function moveTab() {
+    const view2 = getView();
+    const maybeTab = getSelectedTab();
+    const maybeOwner = getSessionForSelectedTab();
+    if (!maybeTab || !maybeOwner) return;
+    const tab = maybeTab;
+    const ownerSession = maybeOwner;
+    const allSessions = getSessions();
+    const otherSessions = allSessions.filter((s) => s.id !== ownerSession.id);
+    if (otherSessions.length === 0) {
+      let promptMoveToNew2 = function(promptMessage, defaultValue) {
+        showPrompt(promptMessage, defaultValue, async (name) => {
+          if (!name || !name.trim()) {
+            showToast("Session name cannot be empty", "error");
+            return;
+          }
+          const trimmed = name.trim();
+          const isDuplicate = getSessions().some(
+            (s) => s.name.toLowerCase() === trimmed.toLowerCase()
+          );
+          if (isDuplicate) {
+            promptMoveToNew2(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+            return;
+          }
+          const windowId = getCurrentWindowId();
+          const createResult = await sendMessage({
+            type: "CREATE_SESSION",
+            name: trimmed,
+            tabs: [tab],
+            ...windowId !== null ? { windowId } : {}
+          });
+          if (createResult.success) {
+            await sendMessage({
+              type: "REMOVE_TAB_FROM_SESSION",
+              sessionId: ownerSession.id,
+              tabUrl: tab.url
+            });
+            showToast(`Moved to new session "${trimmed}"`, "success");
+          } else {
+            showToast("Failed to create session", "error");
+          }
+          destroy();
+        });
+      };
+      var promptMoveToNew = promptMoveToNew2;
+      promptMoveToNew2("No other sessions. Enter name for new session:", "");
+      return;
+    }
+    void view2;
+    setMovingTab({ tab, fromSessionId: ownerSession.id });
+    setView("sessions");
+    setFiltered(otherSessions);
+    setSelected(0);
+    render();
+  }
+  async function handleEnter() {
+    const view2 = getView();
+    if (view2 === "sessions") {
+      const movingTab2 = getMovingTab();
+      if (movingTab2 !== null) {
+        const filtered2 = getFiltered();
+        const targetSession = filtered2[getSelected()];
+        if (!targetSession) return;
+        const windowId = getCurrentWindowId() ?? 0;
+        const result = await sendMessage({
+          type: "MOVE_TAB_TO_SESSION",
+          tab: movingTab2.tab,
+          fromSessionId: movingTab2.fromSessionId,
+          toSessionId: targetSession.id,
+          windowId
+        });
+        showToast(
+          result.success ? `Moved to "${targetSession.name}"` : result.error ?? "Failed to move tab",
+          result.success ? "success" : "error"
+        );
+        destroy();
+        return;
+      }
+      const selectSessionFor2 = getSelectSessionFor();
+      if (selectSessionFor2 === "addAllTabs" || selectSessionFor2 === "addCurrentTab") {
+        const filtered2 = getFiltered();
+        const s = filtered2[getSelected()];
+        if (!s) return;
+        const windowId = getCurrentWindowId();
+        if (selectSessionFor2 === "addAllTabs" && windowId !== null) {
+          const tabs = await sendMessage({ type: "GET_ALL_WINDOW_TABS", windowId, excludeGrouped: true });
+          const result = await sendMessage({ type: "ADD_TABS_TO_SESSION", sessionId: s.id, tabs });
+          showToast(
+            result.success ? `Added ${result.addedCount ?? 0} tab(s) to "${s.name}"` : result.error ?? "Failed to add tabs",
+            result.success ? "success" : "error"
+          );
+        } else if (selectSessionFor2 === "addCurrentTab") {
+          const tab = await sendMessage({ type: "GET_CURRENT_TAB" });
+          if (tab) {
+            const result = await sendMessage({ type: "ADD_TAB_TO_SESSION", sessionId: s.id, tab });
+            showToast(
+              result.success ? `Added tab to "${s.name}"` : result.error ?? "Failed",
+              result.success ? "success" : "error"
+            );
+          }
+        }
+        destroy();
+        return;
+      }
+      const { openSession: openSession3 } = await Promise.resolve().then(() => (init_session_actions(), session_actions_exports));
+      await openSession3();
+    } else if (view2 === "tabs") {
+      const t = getSelectedTab();
+      const session = getFocusedSession();
+      if (!t || !session) return;
+      const windowId = getCurrentWindowId();
+      if (windowId === null) return;
+      await sendMessage({
+        type: "OPEN_SEARCH_RESULT_TAB",
+        url: t.url,
+        sessionId: session.id,
+        windowId
+      });
+      destroy();
+    } else if (view2 === "search") {
+      const results = getSearchResults();
+      const result = results[getSelected()];
+      if (!result) return;
+      const windowId = getCurrentWindowId();
+      if (windowId === null) return;
+      await sendMessage({
+        type: "OPEN_SEARCH_RESULT_TAB",
+        url: result.url,
+        sessionId: result.sessionId,
+        windowId
+      });
+      destroy();
+    }
+  }
+  async function openSessionFromSearchResult() {
+    const results = getSearchResults();
+    const result = results[getSelected()];
+    if (!result) return;
+    const sessions2 = getSessions();
+    const session = sessions2.find((s) => s.id === result.sessionId);
+    if (!session) return;
+    const urls = session.tabs.map((t) => t.url);
+    await sendMessage({ type: "OPEN_TABS_NEW_WINDOW", urls, sessionId: session.id });
+    destroy();
+  }
+  var init_tab_actions = __esm({
+    "src/content/actions/tab-actions.ts"() {
+      "use strict";
+      init_messaging();
+      init_state();
+      init_toast();
+      init_confirm_modal();
+      init_prompt_modal();
+      init_tab_display();
+      init_render();
+      init_navigation();
+    }
+  });
+
+  // src/content/ui/help-modal.ts
+  function visibleItems(root) {
+    return Array.from(root.querySelectorAll(".help-item")).filter(
+      (item) => !item.hidden
+    );
+  }
+  function scrollSelectionIntoView(root, item) {
+    const body = root.querySelector(".help-body");
+    if (!body) return;
+    const edge = 4;
+    const itemTop = item.offsetTop;
+    const itemBottom = itemTop + item.offsetHeight;
+    const viewTop = body.scrollTop;
+    const viewBottom = viewTop + body.clientHeight;
+    const maxScroll = Math.max(0, body.scrollHeight - body.clientHeight);
+    if (itemTop < viewTop + edge) {
+      body.scrollTop = Math.max(0, Math.min(itemTop - edge, maxScroll));
+    } else if (itemBottom > viewBottom - edge) {
+      body.scrollTop = Math.min(itemBottom - body.clientHeight + edge, maxScroll);
+    }
+  }
+  function paintSelection() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const items = visibleItems(root);
+    if (items.length === 0) {
+      helpSelected = 0;
+      return;
+    }
+    helpSelected = Math.max(0, Math.min(items.length - 1, helpSelected));
+    items.forEach((item, i) => item.classList.toggle("selected", i === helpSelected));
+    const current = items[helpSelected];
+    if (current) scrollSelectionIntoView(root, current);
+  }
+  function applyFilter() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const input = root.querySelector(".help-search");
+    const query = (input?.value ?? "").trim().toLowerCase();
+    root.querySelectorAll(".help-item").forEach((item) => {
+      const text = (item.textContent ?? "").toLowerCase();
+      item.hidden = query !== "" && !text.includes(query);
+    });
+    root.querySelectorAll(".help-section").forEach((section) => {
+      const hasVisibleItem = Array.from(
+        section.querySelectorAll(".help-item")
+      ).some((item) => !item.hidden);
+      section.hidden = !hasVisibleItem;
+    });
+    const anyVisible = Array.from(
+      root.querySelectorAll(".help-item")
+    ).some((item) => !item.hidden);
+    const empty = root.querySelector(".help-empty");
+    if (empty) empty.hidden = anyVisible;
+    helpSelected = 0;
+    paintSelection();
+  }
+  function updateCaretBlock() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const input = root.querySelector(".help-search");
+    const pre = root.querySelector(".help-modal pre.caret-block");
+    if (!input || !pre) return;
+    const span = document.createElement("span");
+    span.textContent = "\xA0";
+    pre.replaceChildren(document.createTextNode(input.value), span);
+  }
+  function activateHelpInsert() {
+    const root = getShadowRoot();
+    if (!root) return;
+    const input = root.querySelector(".help-search");
+    if (!input) return;
+    input.classList.add("insert-mode");
+    setMode("insert");
+    updateModeBadge("insert");
+    updateCaretBlock();
+  }
+  function exitHelpInsert() {
+    const root = getShadowRoot();
+    root?.querySelector(".help-search")?.classList.remove("insert-mode");
+    setMode("normal");
+    updateModeBadge("normal");
+  }
+  function handleHelpNormalKey(key) {
+    const keyLower = key.toLowerCase();
+    if (keyLower === "escape" || key === "?") {
+      hideHelp();
+      return;
+    }
+    switch (keyLower) {
+      case "i":
+        activateHelpInsert();
+        break;
+      case "j":
+      case "arrowdown":
+        moveHelpSelection(1);
+        break;
+      case "k":
+      case "arrowup":
+        moveHelpSelection(-1);
+        break;
+    }
+  }
+  function handleHelpInsertKey(key) {
+    if (key === "Escape") {
+      exitHelpInsert();
+      return;
+    }
+    if (key === "Enter") {
+      exitHelpInsert();
+      return;
+    }
+    if (key === "ArrowDown") {
+      moveHelpSelection(1);
+      return;
+    }
+    if (key === "ArrowUp") {
+      moveHelpSelection(-1);
+      return;
+    }
+    const root = getShadowRoot();
+    const input = root?.querySelector(".help-search");
+    if (!input) return;
+    if (key === "Backspace") {
+      input.value = input.value.slice(0, -1);
+    } else if (key === "Delete") {
+      input.value = "";
+    } else if (key.length === 1) {
+      input.value += key;
+    } else {
+      return;
+    }
+    updateCaretBlock();
+    applyFilter();
+  }
+  function moveHelpSelection(delta) {
+    const root = getShadowRoot();
+    if (!root) return;
+    const items = visibleItems(root);
+    if (items.length === 0) return;
+    helpSelected = Math.max(0, Math.min(items.length - 1, helpSelected + delta));
+    paintSelection();
+  }
+  function showHelp() {
+    helpVisible = true;
+    helpSelected = 0;
+    const root = getShadowRoot();
+    if (!root) return;
+    const helpModal = root.querySelector(".help-modal");
+    if (!helpModal) return;
+    const input = root.querySelector(".help-search");
+    if (input) {
+      input.value = "";
+      input.classList.remove("insert-mode");
+    }
+    applyFilter();
+    helpModal.classList.add("show");
+  }
+  function hideHelp() {
+    helpVisible = false;
+    const root = getShadowRoot();
+    if (root) {
+      root.querySelector(".help-modal")?.classList.remove("show");
+      const input = root.querySelector(".help-search");
+      if (input) {
+        input.value = "";
+        input.classList.remove("insert-mode");
+      }
+      applyFilter();
+    }
+    setMode("normal");
+    updateModeBadge("normal");
+  }
+  function toggleHelp() {
+    if (helpVisible) {
+      hideHelp();
+    } else {
+      showHelp();
+    }
+  }
+  function isHelpVisible() {
+    return helpVisible;
+  }
+  function resetHelpState() {
+    helpVisible = false;
+    helpSelected = 0;
+  }
+  var helpVisible, helpSelected;
+  var init_help_modal = __esm({
+    "src/content/ui/help-modal.ts"() {
+      "use strict";
+      init_shadow_root();
+      init_state();
+      init_indicators();
+      helpVisible = false;
+      helpSelected = 0;
+    }
+  });
+
+  // src/content/keyboard/insert-mode.ts
+  function activateInsertMode() {
+    const root = getShadowRoot();
+    const input = root?.querySelector(".search-input");
+    if (input) input.classList.add("insert-mode");
+    updateCaretBlock2("");
+  }
+  function deactivateInsertMode() {
+    const root = getShadowRoot();
+    const input = root?.querySelector(".search-input");
+    if (input) input.classList.remove("insert-mode");
+  }
+  function updateCaretBlock2(text) {
+    const root = getShadowRoot();
+    const pre = root?.querySelector(".palette pre.caret-block");
+    if (!pre) return;
+    const textNode = document.createTextNode(text);
+    const span = document.createElement("span");
+    span.textContent = text.length > 0 ? "\xA0" : "\xA0";
+    pre.replaceChildren(textNode, span);
+  }
+  function handleInsertKey(key) {
+    if (isHelpVisible()) {
+      handleHelpInsertKey(key);
+      return;
+    }
+    if (key === "Escape") {
+      setMode("normal");
+      updateModeBadge("normal");
+      deactivateInsertMode();
+      focusHiddenInput();
+      return;
+    }
+    if (key === "Enter") {
+      void handleEnter();
+      return;
+    }
+    if (key === "ArrowDown") {
+      move(1);
+      return;
+    }
+    if (key === "ArrowUp") {
+      move(-1);
+      return;
+    }
+    const root = getShadowRoot();
+    const searchInput = root?.querySelector(".search-input");
+    if (!searchInput) return;
+    if (key === "Backspace") {
+      searchInput.value = searchInput.value.slice(0, -1);
+    } else if (key === "Delete") {
+      searchInput.value = "";
+    } else if (key.length === 1) {
+      searchInput.value += key;
+    } else {
+      return;
+    }
+    updateCaretBlock2(searchInput.value);
+    searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  var init_insert_mode = __esm({
+    "src/content/keyboard/insert-mode.ts"() {
+      "use strict";
+      init_state();
+      init_indicators();
+      init_shadow_root();
+      init_hidden_input();
+      init_navigation();
+      init_tab_actions();
+      init_help_modal();
+    }
+  });
+
+  // src/content/actions/navigation.ts
+  var navigation_exports = {};
+  __export(navigation_exports, {
+    destroy: () => destroy,
+    enterSearchView: () => enterSearchView,
+    enterTabsView: () => enterTabsView,
+    exitSearchView: () => exitSearchView,
+    exitTabsView: () => exitTabsView,
+    move: () => move
+  });
+  function clearSearchInput() {
+    const root = getShadowRoot();
+    const input = root?.querySelector(".search-input");
+    if (input) input.value = "";
+  }
+  function enterTabsView(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    setFocusedSession(s);
+    setView("tabs");
+    setFilteredTabs(null);
+    setSelected(0);
+    clearSearchInput();
+    render();
+  }
+  function exitTabsView() {
+    const previousSessionId = getFocusedSession()?.id;
+    setView("sessions");
+    setFocusedSession(null);
+    setFilteredTabs(null);
+    setSelected(0);
+    clearSearchInput();
+    if (previousSessionId) {
+      const filtered2 = getFiltered();
+      const idx = filtered2.findIndex((s) => s.id === previousSessionId);
+      if (idx >= 0) setSelected(idx);
+    }
+    render();
+  }
+  function enterSearchView() {
+    setView("search");
+    setSelected(0);
+    setMode("insert");
+    clearSearchInput();
+    activateInsertMode();
+    updateModeBadge("insert");
+    const results = searchAllTabs("", getSessions());
+    setSearchResults(results);
+    render();
+  }
+  function exitSearchView() {
+    setView("sessions");
+    setSearchResults([]);
+    setFocusedSession(null);
+    setSelected(0);
+    setMode("normal");
+    deactivateInsertMode();
+    updateModeBadge("normal");
+    clearSearchInput();
+    render();
+  }
+  function move(delta) {
+    const view2 = getView();
+    let length;
+    if (view2 === "sessions") {
+      length = getFiltered().length;
+    } else if (view2 === "tabs") {
+      const ft = getFilteredTabs();
+      length = ft !== null ? ft.length : getFocusedSession()?.tabs.length ?? 0;
+    } else {
+      length = getSearchResults().length;
+    }
+    if (length === 0) return;
+    const current = getSelected();
+    const next = Math.max(0, Math.min(length - 1, current + delta));
+    setSelected(next);
+    render();
+  }
+  function destroy() {
+    destroyShadowRoot();
+    removeHiddenInput();
+    resetHelpState();
+    setVisible(false);
+    setSelected(0);
+    setMode("normal");
+    setView("sessions");
+    setFocusedSession(null);
+    setFilteredTabs(null);
+    setSelectSessionFor(null);
+    setMovingTab(null);
+    setCommandBuffer("");
+    setSearchResults([]);
+  }
+  var init_navigation = __esm({
+    "src/content/actions/navigation.ts"() {
+      "use strict";
+      init_state();
+      init_data();
+      init_shadow_root();
+      init_render();
+      init_hidden_input();
+      init_insert_mode();
+      init_indicators();
+      init_help_modal();
+    }
+  });
+
+  // src/content/actions/session-actions.ts
+  var session_actions_exports = {};
+  __export(session_actions_exports, {
+    addAllTabsToSession: () => addAllTabsToSession,
+    addCurrentTabToSession: () => addCurrentTabToSession,
+    confirmDeleteSession: () => confirmDeleteSession,
+    deactivateSessionAndCloseTabs: () => deactivateSessionAndCloseTabs,
+    deleteSessionAndCloseTabs: () => deleteSessionAndCloseTabs,
+    openSession: () => openSession,
+    openSessionInCurrentWindow: () => openSessionInCurrentWindow,
+    openSessionInNewWindow: () => openSessionInNewWindow,
+    reloadSessions: () => reloadSessions,
+    renameSession: () => renameSession,
+    saveNewSession: () => saveNewSession,
+    toggleSort: () => toggleSort
+  });
+  async function openSession() {
+    return openSessionInCurrentWindow();
+  }
+  async function openSessionInCurrentWindow(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    const windowId = getCurrentWindowId();
+    if (windowId === null) return;
+    const urls = s.tabs.map((t) => t.url);
+    await sendMessage({ type: "OPEN_TABS", urls, windowId, sessionId: s.id });
+    showToast(`Opened "${s.name}"`, "success");
+    destroy();
+  }
+  async function openSessionInNewWindow(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    const urls = s.tabs.map((t) => t.url);
+    const result = await sendMessage({ type: "OPEN_TABS_NEW_WINDOW", urls, sessionId: s.id });
+    if (result.success && result.windowId !== void 0) {
+      s.lastUsed = Date.now();
+      await sendMessage({ type: "SAVE_SESSION", session: s });
+      showToast(`Opened "${s.name}" in new window`, "success");
+    }
+    destroy();
+  }
+  async function deactivateSessionAndCloseTabs() {
+    const activeSession2 = getActiveSession();
+    if (!activeSession2) {
+      showToast("No active session to deactivate", "error");
+      return;
+    }
+    showConfirm(
+      `Deactivate "${activeSession2.name}" and close all session tabs?`,
+      async () => {
+        const windowId = getCurrentWindowId();
+        const msg = {
+          type: "DEACTIVATE_SESSION_AND_CLOSE_TABS"
+        };
+        if (windowId !== null) msg.windowId = windowId;
+        const result = await sendMessage(msg);
+        if (result.success) {
+          showToast(
+            `Deactivated "${result.sessionName}" and closed ${result.closedCount} tab(s)`,
+            "success"
+          );
+          setActiveSession(null);
+          await reloadSessions();
+        } else {
+          showToast(result.error ?? "Failed to deactivate session", "error");
+        }
+      }
+    );
+  }
+  async function confirmDeleteSession(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    showConfirm(`Delete session "${s.name}"?`, async () => {
+      await sendMessage({ type: "DELETE_SESSION", sessionId: s.id });
+      showToast(`Deleted "${s.name}"`, "success");
+      if (getActiveSession()?.id === s.id) {
+        setActiveSession(null);
+      }
+      await reloadSessions();
+      const newFiltered = getFiltered();
+      if (getSelected() >= newFiltered.length) {
+        setSelected(Math.max(0, newFiltered.length - 1));
+      }
+      render();
+    });
+  }
+  async function deleteSessionAndCloseTabs(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    showConfirm(`Delete "${s.name}" and close all its tabs?`, async () => {
+      const result = await sendMessage({ type: "DELETE_SESSION_AND_CLOSE_TABS", sessionId: s.id });
+      if (result.success) {
+        showToast(
+          `Deleted "${result.sessionName ?? s.name}" and closed ${result.closedCount ?? 0} tab(s)`,
+          "success"
+        );
+      } else {
+        showToast(result.error ?? "Failed", "error");
+      }
+      await reloadSessions();
+      const newFiltered = getFiltered();
+      if (getSelected() >= newFiltered.length) {
+        setSelected(Math.max(0, newFiltered.length - 1));
+      }
+      render();
+    });
+  }
+  async function renameSession(session) {
+    const filtered2 = getFiltered();
+    const maybeS = session ?? filtered2[getSelected()];
+    if (!maybeS) return;
+    const s = maybeS;
+    function promptRename(promptMessage, defaultValue) {
+      showPrompt(promptMessage, defaultValue, async (newName) => {
+        if (!newName || !newName.trim()) {
+          showToast("Name cannot be empty", "error");
+          return;
+        }
+        const trimmed = newName.trim();
+        const isDuplicate = getSessions().some(
+          (other) => other.id !== s.id && other.name.toLowerCase() === trimmed.toLowerCase()
+        );
+        if (isDuplicate) {
+          promptRename(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+          return;
+        }
+        s.name = trimmed;
+        await sendMessage({ type: "SAVE_SESSION", session: s });
+        showToast(`Renamed to "${trimmed}"`, "success");
+        await reloadSessions();
+        render();
+      });
+    }
+    promptRename(`Rename "${s.name}" to:`, s.name);
+  }
+  async function saveNewSession(name, addAllTabs) {
+    const windowId = getCurrentWindowId();
+    let tabs = [];
+    if (addAllTabs && windowId !== null) {
+      tabs = await sendMessage({ type: "GET_ALL_WINDOW_TABS", windowId, excludeGrouped: true });
+    } else if (!addAllTabs) {
+      const tab = await sendMessage({ type: "GET_CURRENT_TAB" });
+      if (tab) tabs = [tab];
+    }
+    if (tabs.length === 0) {
+      showToast("No tabs available to add to the session", "error");
+      return;
+    }
+    const result = await sendMessage({
+      type: "CREATE_SESSION",
+      name: name.trim(),
+      tabs,
+      ...windowId !== null ? { windowId } : {}
+    });
+    if (result.success) {
+      showToast(`Created session "${name.trim()}"`, "success");
+      await reloadSessions();
+      if (windowId !== null) {
+        const [activeSession2, openSessionIds2] = await Promise.all([
+          sendMessage({ type: "GET_ACTIVE_SESSION", windowId }),
+          sendMessage({ type: "GET_OPEN_SESSION_IDS" })
+        ]);
+        setActiveSession(activeSession2);
+        setOpenSessionIds(openSessionIds2);
+      }
+      render();
+    } else {
+      showToast(result.error ?? "Failed to create session", "error");
+    }
+  }
+  async function addCurrentTabToSession(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    const tab = await sendMessage({ type: "GET_CURRENT_TAB" });
+    if (tab === null) {
+      showToast("This page cannot be added to a session", "error");
+      return;
+    }
+    const result = await sendMessage({ type: "ADD_TAB_TO_SESSION", sessionId: s.id, tab });
+    if (result.success) {
+      showToast(`Added tab to "${s.name}"`, "success");
+      await reloadSessions();
+      render();
+    } else {
+      showToast(result.error ?? "Failed to add tab", "error");
+    }
+  }
+  async function addAllTabsToSession(session) {
+    const filtered2 = getFiltered();
+    const s = session ?? filtered2[getSelected()];
+    if (!s) return;
+    const windowId = getCurrentWindowId();
+    if (windowId === null) return;
+    const tabs = await sendMessage({ type: "GET_ALL_WINDOW_TABS", windowId, excludeGrouped: true });
+    const result = await sendMessage({ type: "ADD_TABS_TO_SESSION", sessionId: s.id, tabs });
+    if (result.success) {
+      showToast(`Added ${result.addedCount ?? 0} tab(s) to "${s.name}"`, "success");
+      await reloadSessions();
+      render();
+    } else {
+      showToast(result.error ?? "Failed to add tabs", "error");
+    }
+  }
+  async function reloadSessions() {
+    const sessions2 = await sendMessage({ type: "GET_SESSIONS" });
+    const sorted = sortSessions(sessions2, getSortBy());
+    setSessions(sorted);
+    const view2 = getView();
+    if (view2 === "sessions") {
+      setFiltered(sorted);
+    }
+  }
+  async function toggleSort() {
+    const current = getSortBy();
+    const next = current === "recent" ? "alpha" : "recent";
+    setSortBy(next);
+    const sorted = sortSessions(getSessions(), next);
+    setSessions(sorted);
+    setFiltered(sorted);
+    setSelected(0);
+    render();
+  }
+  var init_session_actions = __esm({
+    "src/content/actions/session-actions.ts"() {
+      "use strict";
+      init_messaging();
+      init_state();
+      init_toast();
+      init_confirm_modal();
+      init_prompt_modal();
+      init_data();
+      init_render();
+      init_navigation();
+    }
+  });
+
+  // src/content/keyboard/command-buffer.ts
+  function feed(state, key) {
+    const expectedRepeat = state.pendingKey;
+    if (expectedRepeat !== null && key === expectedRepeat) {
+      const command = DOUBLE_KEY_COMMANDS[expectedRepeat];
+      if (command !== void 0) {
+        return {
+          next: { buffer: "", pendingKey: null },
+          result: { kind: "command", name: command }
+        };
+      }
+    }
+    if (key in DOUBLE_KEY_COMMANDS) {
+      return {
+        next: { buffer: key, pendingKey: key },
+        result: { kind: "none" }
+      };
+    }
+    return {
+      next: { buffer: "", pendingKey: null },
+      result: { kind: "none" }
+    };
+  }
+  var DOUBLE_KEY_COMMANDS;
+  var init_command_buffer = __esm({
+    "src/content/keyboard/command-buffer.ts"() {
+      "use strict";
+      DOUBLE_KEY_COMMANDS = {
+        g: "gg",
+        d: "dd",
+        f: "ff"
+      };
+    }
+  });
+
+  // src/content/keyboard/normal-mode.ts
+  function resetBuffer() {
+    bufferState = { buffer: "", pendingKey: null };
+    if (commandTimeout !== null) {
+      clearTimeout(commandTimeout);
+      commandTimeout = null;
+    }
+  }
+  function startCommandTimeout(key) {
+    if (commandTimeout !== null) clearTimeout(commandTimeout);
+    commandTimeout = setTimeout(() => {
+      executeSingleKey(key);
+      resetBuffer();
+    }, 500);
+  }
+  function executeSingleKey(key) {
+    const view2 = getView();
+    const filtered2 = getFiltered();
+    if (key === "O") {
+      if (view2 === "sessions") {
+        void openSessionInNewWindow();
+      } else if (view2 === "tabs") {
+        void openTabInNewWindow();
+      } else if (view2 === "search") {
+        void openSessionFromSearchResult();
+      }
+      return;
+    }
+    if (key === "D") {
+      if (view2 === "sessions") {
+        void confirmDeleteSession();
+      }
+      return;
+    }
+    if (key === "N") {
+      if (view2 === "sessions") {
+        promptNewSessionForAllTabs();
+      }
+      return;
+    }
+    if (key === "A") {
+      if (view2 === "sessions") {
+        void addAllTabsToSession();
+      }
+      return;
+    }
+    const keyLower = key.toLowerCase();
+    switch (keyLower) {
+      case "j":
+      case "arrowdown":
+        move(1);
+        break;
+      case "k":
+      case "arrowup":
+        move(-1);
+        break;
+      case "enter":
+        void handleEnter();
+        break;
+      case "i":
+        setMode("insert");
+        updateModeBadge("insert");
+        activateInsertMode();
+        break;
+      case "escape":
+        if (view2 === "search") {
+          exitSearchView();
+        } else if (view2 === "tabs") {
+          exitTabsView();
+        } else {
+          destroy();
+        }
+        break;
+      case "l":
+        if (view2 === "sessions") {
+          enterTabsView();
+        }
+        break;
+      case "h":
+        if (view2 === "tabs") {
+          exitTabsView();
+        } else if (view2 === "search") {
+          exitSearchView();
+        }
+        break;
+      case "r":
+        if (view2 === "sessions") {
+          void renameSession();
+        }
+        break;
+      case "s":
+        if (view2 === "sessions") {
+          void toggleSort();
+        }
+        break;
+      case "o":
+        if (key === "o" && (view2 === "tabs" || view2 === "search")) {
+          void openTabInCurrentWindow();
+        }
+        break;
+      case "d":
+        if (key === "d" && view2 === "sessions") {
+          void deactivateSessionAndCloseTabs();
+        }
+        break;
+      case "m":
+        if (view2 === "tabs" || view2 === "search") {
+          void moveTab();
+        }
+        break;
+      case "a":
+        if (view2 === "sessions") {
+          void addCurrentTabToSession();
+        }
+        break;
+      case "n":
+        if (view2 === "sessions") {
+          void promptNewSessionForCurrentTab();
+        }
+        break;
+    }
+  }
+  async function handleNormalKey(key, _shiftKey) {
+    if (isConfirmVisible()) {
+      const kl = key.toLowerCase();
+      if (kl === "enter") {
+        executeConfirm();
+      } else if (kl === "escape") {
+        cancelConfirm();
+      }
+      return true;
+    }
+    if (isPromptVisible()) {
+      const kl = key.toLowerCase();
+      if (kl === "escape") {
+        cancelPrompt();
+      } else if (kl === "enter") {
+        executePrompt();
+      }
+      return true;
+    }
+    if (key.toLowerCase() === "q") {
+      resetBuffer();
+      destroy();
+      return true;
+    }
+    if (isHelpVisible()) {
+      handleHelpNormalKey(key);
+      return true;
+    }
+    if (key === "?") {
+      toggleHelp();
+      return true;
+    }
+    const { next, result } = feed(bufferState, key);
+    bufferState = next;
+    if (result.kind === "command") {
+      resetBuffer();
+      switch (result.name) {
+        case "gg":
+          setSelected(0);
+          break;
+        case "dd":
+          if (getView() === "sessions") {
+            void deleteSessionAndCloseTabs();
+          } else if (getView() === "tabs" || getView() === "search") {
+            void confirmDeleteTab();
+          }
+          break;
+        case "ff":
+          enterSearchView();
+          break;
+      }
+      return true;
+    }
+    if (next.pendingKey !== null) {
+      startCommandTimeout(key);
+      return true;
+    }
+    resetBuffer();
+    executeSingleKey(key);
+    return true;
+  }
+  var bufferState, commandTimeout;
+  var init_normal_mode = __esm({
+    "src/content/keyboard/normal-mode.ts"() {
+      "use strict";
+      init_state();
+      init_session_actions();
+      init_tab_actions();
+      init_navigation();
+      init_help_modal();
+      init_confirm_modal();
+      init_prompt_modal();
+      init_indicators();
+      init_insert_mode();
+      init_content();
+      init_command_buffer();
+      bufferState = { buffer: "", pendingKey: null };
+      commandTimeout = null;
+    }
+  });
+
+  // src/content/keyboard/handler.ts
+  var handler_exports = {};
+  __export(handler_exports, {
+    registerKeyboardHandler: () => registerKeyboardHandler,
+    unregisterKeyboardHandler: () => unregisterKeyboardHandler
+  });
+  function forwardKeyToInput(key, selector) {
+    const root = getShadowRoot();
+    const input = root?.querySelector(selector);
+    if (!input) return;
+    if (key === "Backspace") {
+      input.value = input.value.slice(0, -1);
+    } else if (key === "Delete") {
+      input.value = "";
+    } else if (key.length === 1) {
+      input.value += key;
+    } else {
+      return;
+    }
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function handleKeydown(e) {
+    if (!getVisible()) return;
+    if (MODIFIER_KEYS.has(e.key)) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) return;
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+    e.preventDefault();
+    const mode2 = getMode();
+    if (isPromptVisible()) {
+      const kl = e.key.toLowerCase();
+      if (kl === "escape" || kl === "enter") {
+        void handleNormalKey(e.key, e.shiftKey);
+      } else {
+        forwardKeyToInput(e.key, ".prompt-input");
+      }
+      return;
+    }
+    if (isConfirmVisible()) {
+      const kl = e.key.toLowerCase();
+      if (kl === "escape" || kl === "enter") {
+        void handleNormalKey(e.key, e.shiftKey);
+      }
+      return;
+    }
+    if (mode2 === "insert") {
+      handleInsertKey(e.key);
+      return;
+    }
+    void handleNormalKey(e.key, e.shiftKey);
+  }
+  function registerKeyboardHandler() {
+    window.addEventListener("keydown", handleKeydown, true);
+  }
+  function unregisterKeyboardHandler() {
+    window.removeEventListener("keydown", handleKeydown, true);
+  }
+  var MODIFIER_KEYS;
+  var init_handler = __esm({
+    "src/content/keyboard/handler.ts"() {
+      "use strict";
+      init_state();
+      init_shadow_root();
+      init_normal_mode();
+      init_insert_mode();
+      init_prompt_modal();
+      init_confirm_modal();
+      MODIFIER_KEYS = /* @__PURE__ */ new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
+    }
+  });
+
+  // src/shared/browser.ts
+  function isFirefox() {
+    return typeof globalThis.browser !== "undefined";
+  }
+  var init_browser = __esm({
+    "src/shared/browser.ts"() {
+      "use strict";
+    }
+  });
+
+  // src/content/ui/template.ts
+  var template_exports = {};
+  __export(template_exports, {
+    getTemplate: () => getTemplate
+  });
+  function getTemplate() {
+    return `
+            <style>${getStyles()}</style>
             <div class="overlay"></div>
             <div class="container">
                 <div class="help-modal">
@@ -761,9 +2908,8 @@
                         <div class="help-section">
                             <div class="help-section-title">Base Commands</div>
                             <div class="help-item"><kbd>Alt+W</kbd> <span>Open/Close the UI</span></div>
-                            <div class="help-item"><kbd>Alt+N</kbd> <span>Add all open tabs to new session</span></div>
-                            <div class="help-item"><kbd>Alt+T</kbd> <span>Add tab to session (then N if you want to create a new session)</span></div>
-                            <div class="help-item"><kbd>Alt+Y</kbd> <span>Add tab to a saved session</span></div>
+                            ${isFirefox() ? '<div class="help-item"><kbd>Ctrl+Shift+Space</kbd> <span>Open/Close the UI (alternate)</span></div>' : ""}
+                            ${isFirefox() ? "" : '<div class="help-item"><kbd>Alt+N</kbd> <span>Add all open tabs to new session</span></div><div class="help-item"><kbd>Alt+T</kbd> <span>Add tab to session (then N if you want to create a new session)</span></div><div class="help-item"><kbd>Alt+Y</kbd> <span>Add tab to a saved session</span></div>'}
                         </div>
                         <div class="help-section">
                             <div class="help-section-title">Navigation</div>
@@ -781,6 +2927,10 @@
                             <div class="help-item"><kbd>d</kbd> <span>Deactivate &amp; close tabs</span></div>
                             <div class="help-item"><kbd>r</kbd> <span>Rename session</span></div>
                             <div class="help-item"><kbd>s</kbd> <span>Toggle sort</span></div>
+                            <div class="help-item"><kbd>n</kbd> <span>New session from current tab</span></div>
+                            <div class="help-item"><kbd>N</kbd> <span>New session from all window tabs</span></div>
+                            <div class="help-item"><kbd>a</kbd> <span>Add current tab to session</span></div>
+                            <div class="help-item"><kbd>A</kbd> <span>Add all window tabs to session</span></div>
                         </div>
                         <div class="help-section">
                             <div class="help-section-title">Tabs</div>
@@ -839,9 +2989,215 @@
                         <span class="message"></span>
                     </div>
                     <div class="footer">
-                        <span class="footer-hints">j/k move \xB7 Enter open \xB7 l tabs \xB7 s sort \xB7 q quit \xB7 ? help</span>
+                        <span class="footer-hints">j/k move \xB7 Enter open \xB7 l tabs \xB7 n new \xB7 s sort \xB7 q quit \xB7 ? help</span>
                         <span class="sort-indicator"></span>
                     </div>
                 </div>
             </div>
-        `}var Ke=m(()=>{"use strict";nt()});async function So(){let{sendMessage:e}=await Promise.resolve().then(()=>(G(),ue));await e({type:"CLEAN_EXIT"})}async function go(e){let{getVisible:t,setVisible:s,setSelectSessionFor:o}=await Promise.resolve().then(()=>(E(),L));if(t()){let{destroy:d}=await Promise.resolve().then(()=>(V(),ye));d();return}if(o(e),await Ws(),e==="addCurrentTab"){let{getSessions:d}=await Promise.resolve().then(()=>(E(),L));if(d().length===0){await Ct();return}}let{createShadowRoot:r}=await Promise.resolve().then(()=>(M(),_e)),{getTemplate:n}=await Promise.resolve().then(()=>(Ke(),Ue)),a=r();a.innerHTML=n();let i=a.querySelector(".search-input");i&&i.addEventListener("input",()=>{Promise.resolve().then(()=>(E(),L)).then(d=>{Promise.resolve().then(()=>(Y(),Se)).then(y=>{Promise.resolve().then(()=>(z(),he)).then(x=>{let ne=i.value,ie=d.getView();if(ie==="search"){let ae=y.searchAllTabs(ne,d.getSessions());d.setSearchResults(ae),d.setSelected(0)}else if(ie==="tabs"){let Ge=d.getFocusedSession()?.tabs??[];if(ne.trim()){let kt=ne.toLowerCase();d.setFilteredTabs(Ge.filter(Nt=>Nt.title.toLowerCase().includes(kt)||Nt.url.toLowerCase().includes(kt)))}else d.setFilteredTabs(null);d.setSelected(0)}else{let ae=y.filterSessions(d.getSessions(),ne);d.setFiltered(ae),d.setSelected(0)}x.render()})})})});let{render:l}=await Promise.resolve().then(()=>(z(),he));l();let{createHiddenInput:c}=await Promise.resolve().then(()=>(we(),bt));c(),s(!0)}async function ho(e){let{getVisible:t,setVisible:s}=await Promise.resolve().then(()=>(E(),L));if(!t()){await Ws();let{createShadowRoot:i}=await Promise.resolve().then(()=>(M(),_e)),{getTemplate:l}=await Promise.resolve().then(()=>(Ke(),Ue)),c=i();c.innerHTML=l();let{render:d}=await Promise.resolve().then(()=>(z(),he));d(),s(!0)}let{showPrompt:o}=await Promise.resolve().then(()=>(j(),lt)),{saveNewSession:r}=await Promise.resolve().then(()=>(Te(),He)),{getSessions:n}=await Promise.resolve().then(()=>(E(),L));function a(i,l){o(i,l,async c=>{if(!c||!c.trim()){let{showToast:x}=await Promise.resolve().then(()=>(Z(),Me));x("Session name cannot be empty","error");return}let d=c.trim();if(n().some(x=>x.name.toLowerCase()===d.toLowerCase())){a(`"${d}" is already in use. Choose a different name:`,d);return}await r(d,e)})}a("Enter session name:","")}async function Ct(){let{getVisible:e,setVisible:t}=await Promise.resolve().then(()=>(E(),L));if(!e()){let{createShadowRoot:i}=await Promise.resolve().then(()=>(M(),_e)),{getTemplate:l}=await Promise.resolve().then(()=>(Ke(),Ue)),c=i();c.innerHTML=l();let{render:d}=await Promise.resolve().then(()=>(z(),he));d();let{createHiddenInput:y}=await Promise.resolve().then(()=>(we(),bt));y(),t(!0)}let{showPrompt:s}=await Promise.resolve().then(()=>(j(),lt)),{saveNewSession:o}=await Promise.resolve().then(()=>(Te(),He)),{getSessions:r}=await Promise.resolve().then(()=>(E(),L)),{destroy:n}=await Promise.resolve().then(()=>(V(),ye));function a(i,l){s(i,l,async c=>{if(!c||!c.trim()){let{showToast:x}=await Promise.resolve().then(()=>(Z(),Me));x("Session name cannot be empty","error");return}let d=c.trim();if(r().some(x=>x.name.toLowerCase()===d.toLowerCase())){a(`"${d}" is already in use. Choose a different name:`,d);return}await o(d,!1),n()})}a("Enter session name:","")}async function Ws(){let{setSessions:e,setFiltered:t,setCurrentWindowId:s,setActiveSession:o,setOpenSessionIds:r,getSortBy:n}=await Promise.resolve().then(()=>(E(),L)),{sendMessage:a}=await Promise.resolve().then(()=>(G(),ue)),{sortSessions:i}=await Promise.resolve().then(()=>(Y(),Se));try{let l=await a({type:"GET_SESSIONS"}),c=await a({type:"GET_CURRENT_WINDOW_ID"}),[d,y]=await Promise.all([a({type:"GET_ACTIVE_SESSION",windowId:c}),a({type:"GET_OPEN_SESSION_IDS"})]),x=i(l,n());e(x),t(x),s(c),o(d),r(y)}catch(l){console.error("tab-sessionizer: failed to load data",l),e([]),t([])}}var qs,Fs=m(()=>{qs=window;typeof qs.__TAB_SESSIONIZER_LOADED__>"u"&&(qs.__TAB_SESSIONIZER_LOADED__=!0,Promise.resolve().then(()=>(Vs(),Ps)).then(e=>e.registerKeyboardHandler()),Promise.resolve().then(()=>(G(),ue)).then(e=>e.registerPushListener()),Promise.resolve().then(()=>(G(),ue)).then(e=>{e.onPush(t=>{t.type==="TOGGLE_UI"?go(t.selectSessionFor??null):t.type==="CLEAN_EXIT"?So():t.type==="PROMPT_NEW_SESSION"?ho(t.addAllTabs??!1):t.type==="SHOW_TOAST"&&Promise.resolve().then(()=>(Z(),Me)).then(s=>s.showToast(t.message,t.toastType))})}))});Fs();})();
+        `;
+  }
+  var init_template = __esm({
+    "src/content/ui/template.ts"() {
+      "use strict";
+      init_styles();
+      init_browser();
+    }
+  });
+
+  // src/content/index.ts
+  async function cleanExit() {
+    const { sendMessage: sendMessage2 } = await Promise.resolve().then(() => (init_messaging(), messaging_exports));
+    await sendMessage2({ type: "CLEAN_EXIT" });
+  }
+  async function handleToggleUI(selectSessionFor2) {
+    const { getVisible: getVisible2, setVisible: setVisible2, setSelectSessionFor: setSelectSessionFor2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+    if (getVisible2()) {
+      const { destroy: destroy2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));
+      destroy2();
+      return;
+    }
+    setSelectSessionFor2(selectSessionFor2);
+    await loadData();
+    if (selectSessionFor2 === "addCurrentTab") {
+      const { getSessions: getSessions2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+      if (getSessions2().length === 0) {
+        await promptNewSessionForCurrentTab();
+        return;
+      }
+    }
+    const { createShadowRoot: createShadowRoot2 } = await Promise.resolve().then(() => (init_shadow_root(), shadow_root_exports));
+    const { getTemplate: getTemplate2 } = await Promise.resolve().then(() => (init_template(), template_exports));
+    const shadowRoot2 = createShadowRoot2();
+    shadowRoot2.innerHTML = getTemplate2();
+    const inputEl = shadowRoot2.querySelector(".search-input");
+    if (inputEl) {
+      inputEl.addEventListener("input", () => {
+        Promise.resolve().then(() => (init_state(), state_exports)).then((s) => {
+          Promise.resolve().then(() => (init_data(), data_exports)).then((d) => {
+            Promise.resolve().then(() => (init_render(), render_exports)).then((r) => {
+              const q = inputEl.value;
+              const view2 = s.getView();
+              if (view2 === "search") {
+                const results = d.searchAllTabs(q, s.getSessions());
+                s.setSearchResults(results);
+                s.setSelected(0);
+              } else if (view2 === "tabs") {
+                const focusedSession2 = s.getFocusedSession();
+                const allTabs = focusedSession2?.tabs ?? [];
+                if (q.trim()) {
+                  const ql = q.toLowerCase();
+                  s.setFilteredTabs(allTabs.filter(
+                    (t) => t.title.toLowerCase().includes(ql) || t.url.toLowerCase().includes(ql)
+                  ));
+                } else {
+                  s.setFilteredTabs(null);
+                }
+                s.setSelected(0);
+              } else {
+                const filtered2 = d.filterSessions(s.getSessions(), q);
+                s.setFiltered(filtered2);
+                s.setSelected(0);
+              }
+              r.render();
+            });
+          });
+        });
+      });
+    }
+    const { render: render2 } = await Promise.resolve().then(() => (init_render(), render_exports));
+    render2();
+    const { createHiddenInput: createHiddenInput2 } = await Promise.resolve().then(() => (init_hidden_input(), hidden_input_exports));
+    createHiddenInput2();
+    setVisible2(true);
+  }
+  async function handlePromptNewSession(addAllTabs) {
+    const { getVisible: getVisible2, setVisible: setVisible2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+    if (!getVisible2()) {
+      await loadData();
+      const { createShadowRoot: createShadowRoot2 } = await Promise.resolve().then(() => (init_shadow_root(), shadow_root_exports));
+      const { getTemplate: getTemplate2 } = await Promise.resolve().then(() => (init_template(), template_exports));
+      const shadowRoot2 = createShadowRoot2();
+      shadowRoot2.innerHTML = getTemplate2();
+      const { render: render2 } = await Promise.resolve().then(() => (init_render(), render_exports));
+      render2();
+      setVisible2(true);
+    }
+    const { showPrompt: showPrompt2 } = await Promise.resolve().then(() => (init_prompt_modal(), prompt_modal_exports));
+    const { saveNewSession: saveNewSession2 } = await Promise.resolve().then(() => (init_session_actions(), session_actions_exports));
+    const { getSessions: getSessions2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+    function promptForName(promptMessage, defaultValue) {
+      showPrompt2(promptMessage, defaultValue, async (name) => {
+        if (!name || !name.trim()) {
+          const { showToast: showToast2 } = await Promise.resolve().then(() => (init_toast(), toast_exports));
+          showToast2("Session name cannot be empty", "error");
+          return;
+        }
+        const trimmed = name.trim();
+        const isDuplicate = getSessions2().some(
+          (s) => s.name.toLowerCase() === trimmed.toLowerCase()
+        );
+        if (isDuplicate) {
+          promptForName(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+          return;
+        }
+        await saveNewSession2(trimmed, addAllTabs);
+      });
+    }
+    promptForName("Enter session name:", "");
+  }
+  function promptNewSessionForAllTabs() {
+    void handlePromptNewSession(true);
+  }
+  async function promptNewSessionForCurrentTab() {
+    const { getVisible: getVisible2, setVisible: setVisible2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+    if (!getVisible2()) {
+      const { createShadowRoot: createShadowRoot2 } = await Promise.resolve().then(() => (init_shadow_root(), shadow_root_exports));
+      const { getTemplate: getTemplate2 } = await Promise.resolve().then(() => (init_template(), template_exports));
+      const shadowRoot2 = createShadowRoot2();
+      shadowRoot2.innerHTML = getTemplate2();
+      const { render: render2 } = await Promise.resolve().then(() => (init_render(), render_exports));
+      render2();
+      const { createHiddenInput: createHiddenInput2 } = await Promise.resolve().then(() => (init_hidden_input(), hidden_input_exports));
+      createHiddenInput2();
+      setVisible2(true);
+    }
+    const { showPrompt: showPrompt2 } = await Promise.resolve().then(() => (init_prompt_modal(), prompt_modal_exports));
+    const { saveNewSession: saveNewSession2 } = await Promise.resolve().then(() => (init_session_actions(), session_actions_exports));
+    const { getSessions: getSessions2 } = await Promise.resolve().then(() => (init_state(), state_exports));
+    const { destroy: destroy2 } = await Promise.resolve().then(() => (init_navigation(), navigation_exports));
+    function promptForName(promptMessage, defaultValue) {
+      showPrompt2(promptMessage, defaultValue, async (name) => {
+        if (!name || !name.trim()) {
+          const { showToast: showToast2 } = await Promise.resolve().then(() => (init_toast(), toast_exports));
+          showToast2("Session name cannot be empty", "error");
+          return;
+        }
+        const trimmed = name.trim();
+        const isDuplicate = getSessions2().some((s) => s.name.toLowerCase() === trimmed.toLowerCase());
+        if (isDuplicate) {
+          promptForName(`"${trimmed}" is already in use. Choose a different name:`, trimmed);
+          return;
+        }
+        await saveNewSession2(trimmed, false);
+        destroy2();
+      });
+    }
+    promptForName("Enter session name:", "");
+  }
+  async function loadData() {
+    const {
+      setSessions: setSessions2,
+      setFiltered: setFiltered2,
+      setCurrentWindowId: setCurrentWindowId2,
+      setActiveSession: setActiveSession2,
+      setOpenSessionIds: setOpenSessionIds2,
+      getSortBy: getSortBy2
+    } = await Promise.resolve().then(() => (init_state(), state_exports));
+    const { sendMessage: sendMessage2 } = await Promise.resolve().then(() => (init_messaging(), messaging_exports));
+    const { sortSessions: sortSessions3 } = await Promise.resolve().then(() => (init_data(), data_exports));
+    try {
+      const sessions2 = await sendMessage2({ type: "GET_SESSIONS" });
+      const windowId = await sendMessage2({ type: "GET_CURRENT_WINDOW_ID" });
+      const [activeSession2, openSessionIds2] = await Promise.all([
+        sendMessage2({ type: "GET_ACTIVE_SESSION", windowId }),
+        sendMessage2({ type: "GET_OPEN_SESSION_IDS" })
+      ]);
+      const sorted = sortSessions3(sessions2, getSortBy2());
+      setSessions2(sorted);
+      setFiltered2(sorted);
+      setCurrentWindowId2(windowId);
+      setActiveSession2(activeSession2);
+      setOpenSessionIds2(openSessionIds2);
+    } catch (err) {
+      console.error("tab-sessionizer: failed to load data", err);
+      setSessions2([]);
+      setFiltered2([]);
+    }
+  }
+  var _win;
+  var init_content = __esm({
+    "src/content/index.ts"() {
+      _win = window;
+      if (typeof _win.__TAB_SESSIONIZER_LOADED__ === "undefined") {
+        _win.__TAB_SESSIONIZER_LOADED__ = true;
+        Promise.resolve().then(() => (init_handler(), handler_exports)).then((m) => m.registerKeyboardHandler());
+        Promise.resolve().then(() => (init_messaging(), messaging_exports)).then((m) => m.registerPushListener());
+        Promise.resolve().then(() => (init_messaging(), messaging_exports)).then((m) => {
+          m.onPush((push) => {
+            if (push.type === "TOGGLE_UI") {
+              void handleToggleUI(push.selectSessionFor ?? null);
+            } else if (push.type === "CLEAN_EXIT") {
+              void cleanExit();
+            } else if (push.type === "PROMPT_NEW_SESSION") {
+              void handlePromptNewSession(push.addAllTabs ?? false);
+            } else if (push.type === "SHOW_TOAST") {
+              Promise.resolve().then(() => (init_toast(), toast_exports)).then((t) => t.showToast(push.message, push.toastType));
+            }
+          });
+        });
+      }
+    }
+  });
+  init_content();
+})();
+//# sourceMappingURL=content.js.map

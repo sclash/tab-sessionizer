@@ -1,4 +1,4 @@
-export type CommandName = 'dd' | 'ff';
+export type CommandName = 'gg' | 'dd' | 'ff';
 
 export type BufferResult =
   | { kind: 'none' }
@@ -10,6 +10,7 @@ export interface BufferState {
 }
 
 const DOUBLE_KEY_COMMANDS: Record<string, CommandName> = {
+  g: 'gg',
   d: 'dd',
   f: 'ff',
 };

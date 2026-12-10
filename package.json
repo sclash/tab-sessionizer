@@ -5,7 +5,12 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:firefox": "node scripts/build.mjs --firefox",
+    "start:firefox": "npm run build:firefox && npx --yes web-ext@8 run -s dist-firefox",
+    "lint:firefox": "npx --yes web-ext@8 lint -s dist-firefox",
+    "verify:firefox": "node scripts/verify-firefox.mjs",
     "watch": "node scripts/build.mjs --watch",
+    "watch:firefox": "node scripts/build.mjs --watch --firefox",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",

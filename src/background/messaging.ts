@@ -7,17 +7,19 @@ import { importSessions } from './import-export.js';
 import { updateIndicator } from './indicator.js';
 import { uuid } from '../shared/uuid.js';
 import { isPrivilegedUrl } from '../shared/url-filter.js';
+import { sanitizeSessionTab } from '../shared/session-tab.js';
 import { pickColor, openSessionTabs, openSessionInNewWindow as openSessionInNewWindowTabs, tryGetGroup, addTabToGroup } from './tab-groups.js';
+import { supportsTabGroups } from '../shared/browser.js';
 import type { Session, SessionTab } from '../shared/types.js';
 
 function tabToSessionTab(tab: chrome.tabs.Tab): SessionTab | null {
 	if (!tab.url || isPrivilegedUrl(tab.url)) return null;
-	return {
+	return sanitizeSessionTab({
 		url: tab.url,
-	title: tab.title ?? '',
+		title: tab.title ?? '',
 		favIconUrl: tab.favIconUrl ?? '',
 		index: tab.index,
-	};
+	});
 }
 
 export function registerMessaging(): void {
@@ -131,6 +133,14 @@ async function handleMessage(
 				if (match !== undefined) return readSession(match.sessionId);
 			}
 
+			// No tab groups (Firefox): match the focused tab's URL against active sessions
+			if (!supportsTabGroups() && focusedTab?.url !== undefined) {
+				for (const entry of windowEntries) {
+					const session = await readSession(entry.sessionId);
+					if (session?.tabs.some(t => t.url === focusedTab.url)) return session;
+				}
+			}
+
 			// Fall back to first active session in this window
 			const first = windowEntries[0];
 			return first !== undefined ? readSession(first.sessionId) : null;
@@ -157,15 +167,27 @@ async function handleMessage(
 		}
 
 		case 'GET_CURRENT_TAB': {
-			const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+			// In a Firefox background context, `currentWindow` can refer to a
+			// different window than the tab hosting the UI. Prefer the sender tab.
+			const senderTab = sender.tab;
+			let tab: chrome.tabs.Tab | undefined;
+			if (senderTab?.id !== undefined) {
+				try {
+					tab = await chrome.tabs.get(senderTab.id);
+				} catch {
+					tab = senderTab;
+				}
+			} else {
+				[tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+			}
 			if (!tab) return null;
 			return tab.url && !isPrivilegedUrl(tab.url)
-				? {
+				? sanitizeSessionTab({
 					url: tab.url,
 					title: tab.title ?? '',
 					favIconUrl: tab.favIconUrl ?? '',
 					index: tab.index,
-				}
+				})
 				: null;
 		}
 
@@ -175,19 +197,32 @@ async function handleMessage(
 			const tabs = await chrome.tabs.query({ windowId });
 			let filtered = tabs.filter(t => t.url && !isPrivilegedUrl(t.url));
 			if (message.excludeGrouped) {
-				// Exclude tabs that are in any active session's Chrome group
-				const activeSessions = await getActiveSessions();
-				const activeGroupIds = new Set(
-					Object.values(activeSessions)
-						.flat()
-						.map(e => e.groupId)
-						.filter((id): id is number => id !== undefined)
-				);
-				if (activeGroupIds.size > 0) {
-					filtered = filtered.filter(t => t.groupId === undefined || !activeGroupIds.has(t.groupId));
+				if (supportsTabGroups()) {
+					// Exclude tabs that are in any active session's Chrome group
+					const activeSessions = await getActiveSessions();
+					const activeGroupIds = new Set(
+						Object.values(activeSessions)
+							.flat()
+							.map(e => e.groupId)
+							.filter((id): id is number => id !== undefined)
+					);
+					if (activeGroupIds.size > 0) {
+						filtered = filtered.filter(t => t.groupId === undefined || !activeGroupIds.has(t.groupId));
+					}
+				} else {
+					// No tab groups (Firefox): exclude URLs already owned by active sessions
+					const activeSessions = await getActiveSessions();
+					const activeUrls = new Set<string>();
+					for (const entry of activeSessions[windowId] ?? []) {
+						const session = await readSession(entry.sessionId);
+						for (const tab of session?.tabs ?? []) activeUrls.add(tab.url);
+					}
+					if (activeUrls.size > 0) {
+						filtered = filtered.filter(t => !activeUrls.has(t.url!));
+					}
 				}
 			}
-			return filtered.map(t => ({
+			return filtered.map(t => sanitizeSessionTab({
 				url: t.url!,
 				title: t.title ?? '',
 				favIconUrl: t.favIconUrl ?? '',
@@ -212,6 +247,17 @@ async function handleMessage(
 					}
 					// Group gone — remove stale entry and fall through to re-open
 					await removeActiveSessionEntry(windowId, message.sessionId);
+				} else if (existingEntry !== null && !supportsTabGroups()) {
+					// No tab groups (Firefox): focus an already-open session tab instead of duplicating it
+					const existingSession = await readSession(message.sessionId);
+					const windowTabs = await chrome.tabs.query({ windowId });
+					const openTab = existingSession?.tabs
+						.map(t => windowTabs.find(wt => wt.url === t.url))
+						.find(t => t?.id !== undefined);
+					if (openTab?.id !== undefined) {
+						await chrome.tabs.update(openTab.id, { active: true });
+						return { success: true };
+					}
 				}
 				const session = await readSession(message.sessionId);
 				if (session !== null) {
@@ -507,12 +553,12 @@ async function handleMessage(
 				}
 			}
 			// Also add this tab to the session record
-			await addTabIfNew(sessionId, {
+			await addTabIfNew(sessionId, sanitizeSessionTab({
 				url,
 				title: session.tabs.find(t => t.url === url)?.title ?? '',
 				favIconUrl: session.tabs.find(t => t.url === url)?.favIconUrl ?? '',
 				index: newTab.index,
-			});
+			}));
 			return { action: 'opened_in_session', sessionName: session.name };
 		}
 
@@ -591,6 +637,27 @@ async function handleMessage(
 			// Return all sessions that have a live tab group in ANY window.
 			// The content side shows ACTIVE before checking OPEN, so the active session
 			// won't display an OPEN badge even if it appears here.
+
+			// No tab groups (Firefox): a session is open when any of its URLs is open.
+			if (!supportsTabGroups()) {
+				const tabs = await chrome.tabs.query({});
+				const openUrls = new Set(
+					tabs
+						.map(t => t.url)
+						.filter((url): url is string => url !== undefined)
+				);
+				const activeSessions = await getActiveSessions();
+				const ids: string[] = [];
+				for (const entries of Object.values(activeSessions)) {
+					for (const entry of entries) {
+						if (ids.includes(entry.sessionId)) continue;
+						const session = await readSession(entry.sessionId);
+						if (session?.tabs.some(t => openUrls.has(t.url))) ids.push(entry.sessionId);
+					}
+				}
+				return ids;
+			}
+
 			let liveGroupIds: Set<number>;
 			try {
 				const groups = await chrome.tabGroups.query({});
@@ -618,12 +685,14 @@ async function handleMessage(
 			const windowId = sender.tab?.windowId;
 			if (windowId === undefined) return { success: false };
 			const windowTabs = await chrome.tabs.query({ windowId });
-			const groupedIds = windowTabs
-				.filter(t => typeof t.groupId === 'number' && t.groupId !== -1)
-				.map(t => t.id)
-				.filter((id): id is number => id !== undefined);
-			if (groupedIds.length > 0) {
-				try { await chrome.tabs.ungroup(groupedIds as [number, ...number[]]); } catch { /* ignore */ }
+			if (supportsTabGroups()) {
+				const groupedIds = windowTabs
+					.filter(t => typeof t.groupId === 'number' && t.groupId !== -1)
+					.map(t => t.id)
+					.filter((id): id is number => id !== undefined);
+				if (groupedIds.length > 0) {
+					try { await chrome.tabs.ungroup(groupedIds as [number, ...number[]]); } catch { /* ignore */ }
+				}
 			}
 			try { await chrome.windows.remove(windowId); } catch { /* ignore */ }
 			return { success: true };

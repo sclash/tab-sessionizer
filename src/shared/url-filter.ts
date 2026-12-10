@@ -1,6 +1,8 @@
 const PRIVILEGED_PREFIXES = [
   'chrome://',
   'chrome-extension://',
+  'moz-extension://',
+  'resource://',
   'about:',
   'edge://',
   'devtools://',

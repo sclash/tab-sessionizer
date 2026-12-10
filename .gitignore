@@ -10,6 +10,7 @@ __pycache__/
 .worktrees/
 
 dist/
+dist-firefox/
 node_modules/
 coverage/
 *.log

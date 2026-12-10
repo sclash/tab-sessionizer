@@ -1,0 +1,87 @@
+{
+	"manifest_version": 3,
+	"name": "Tab Sessionizer",
+	"version": "1.1.2",
+	"description": "Create and manage browser sessions with keyboard-driven UI",
+	"browser_specific_settings": {
+		"gecko": {
+			"id": "tab-sessionizer@sclash.dev",
+			"strict_min_version": "139.0"
+		}
+	},
+	"background": {
+		"scripts": [
+			"background.js"
+		]
+	},
+	"action": {
+		"default_title": "Tab Sessionizer",
+		"default_icon": {
+			"16": "tab-sessionizer-16.png",
+			"32": "tab-sessionizer-32.png",
+			"48": "tab-sessionizer-48.png",
+			"64": "tab-sessionizer-64.png",
+			"128": "tab-sessionizer-128.png"
+		}
+	},
+	"options_ui": {
+		"page": "options.html",
+		"open_in_tab": true
+	},
+	"icons": {
+		"16": "tab-sessionizer-16.png",
+		"32": "tab-sessionizer-32.png",
+		"48": "tab-sessionizer-48.png",
+		"64": "tab-sessionizer-64.png",
+		"128": "tab-sessionizer-128.png"
+	},
+	"commands": {
+		"toggle-ui": {
+			"suggested_key": {
+				"default": "Ctrl+Shift+Space"
+			},
+			"description": "Toggle UI"
+		},
+		"add-all-to-new-session": {
+			"suggested_key": {
+				"default": "Ctrl+Shift+1"
+			},
+			"description": "Add all tabs to new session"
+		},
+		"clean-exit": {
+			"description": "Ungroup all tabs and close window"
+		},
+		"add-tab-to-session": {
+			"suggested_key": {
+				"default": "Ctrl+Shift+2"
+			},
+			"description": "Add current tab to a session"
+		},
+		"add-tab-to-new-session": {
+			"suggested_key": {
+				"default": "Ctrl+Shift+3"
+			},
+			"description": "Add current tab to a saved session"
+		}
+	},
+	"content_scripts": [
+		{
+			"matches": [
+				"<all_urls>"
+			],
+			"js": [
+				"content.js"
+			],
+			"run_at": "document_start"
+		}
+	],
+	"permissions": [
+		"tabs",
+		"storage",
+		"scripting",
+		"tabGroups"
+	],
+	"host_permissions": [
+		"<all_urls>"
+	]
+}

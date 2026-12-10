@@ -21,6 +21,13 @@ export function browserFaviconUrl(pageUrl: string): string {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
     if (typeof chrome === 'undefined' || typeof chrome.runtime?.getURL !== 'function') return '';
 
+    // `_favicon` is a Chrome-only endpoint gated by the "favicon" permission.
+    // Firefox's manifest omits it, so fall back to the site favicon there.
+    if (typeof chrome.runtime.getManifest === 'function') {
+      const permissions = chrome.runtime.getManifest()?.permissions;
+      if (permissions !== undefined && !permissions.includes('favicon')) return '';
+    }
+
     const url = new URL(chrome.runtime.getURL('/_favicon/'));
     url.searchParams.set('pageUrl', parsed.href);
     url.searchParams.set('size', '32');

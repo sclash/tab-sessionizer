@@ -1,4 +1,1820 @@
-"use strict";(()=>{var w={SCHEMA_VERSION:"schema_version",SESSION_INDEX:"session_index",ACTIVE_SESSIONS:"activeSessions",SESSIONS_LEGACY:"sessions",MIGRATION_IN_PROGRESS:"migration_in_progress",sessionKey:e=>`session:${e}`,sessionChunkKey:(e,s)=>`session:${e}:tabs:${s}`};var M=["grey","blue","red","yellow","green","pink","purple","cyan","orange"];async function C(){return(await chrome.storage.sync.get(w.SESSION_INDEX))[w.SESSION_INDEX]??{sessionIds:[],schemaVersion:2}}async function Y(e){await chrome.storage.sync.set({[w.SESSION_INDEX]:e})}async function L(e){let s=await C();s.sessionIds.includes(e)||(s.sessionIds.push(e),await Y(s))}async function H(e){let s=await C();s.sessionIds=s.sessionIds.filter(t=>t!==e),await Y(s)}function X(e){return typeof e=="object"&&e!==null&&"_chunked"in e}function fe(e){return new TextEncoder().encode(JSON.stringify(e)).length}async function K(e){try{return await chrome.storage.sync.set(e),{ok:!0}}catch(s){let t=s instanceof Error?s.message:String(s);return t.includes("QUOTA_BYTES_PER_ITEM")?{ok:!1,kind:"per_item",error:s instanceof Error?s:new Error(t)}:t.includes("QUOTA_BYTES")?{ok:!1,kind:"total",error:s instanceof Error?s:new Error(t)}:t.includes("MAX_WRITE_OPERATIONS")?{ok:!1,kind:"rate",error:s instanceof Error?s:new Error(t)}:{ok:!1,kind:"unknown",error:s instanceof Error?s:new Error(t)}}}async function h(e){let s=w.sessionKey(e.id);if(fe(e)<=8192){let u=await K({[s]:e});return u.ok&&await L(e.id),u}let n=30,o=[];for(let u=0;u<e.tabs.length;u+=n)o.push(e.tabs.slice(u,u+n));let r={id:e.id,name:e.name,createdAt:e.createdAt,lastUsed:e.lastUsed,color:e.color,tabCount:e.tabs.length,chunkCount:o.length,_chunked:!0},i={[s]:r};for(let u=0;u<o.length;u++){let c=o[u];c!==void 0&&(i[w.sessionChunkKey(e.id,u)]=c)}let a=await K(i);return a.ok&&await L(e.id),a}async function b(e){let s=w.sessionKey(e),n=(await chrome.storage.sync.get(s))[s];if(n===void 0)return null;if(X(n)){let o=Array.from({length:n.chunkCount},(a,u)=>w.sessionChunkKey(e,u)),r=await chrome.storage.sync.get(o),i=[];for(let a of o){let u=r[a];u&&i.push(...u)}return{id:n.id,name:n.name,tabs:i,createdAt:n.createdAt,lastUsed:n.lastUsed,color:n.color}}return n}async function T(){let e=await C(),s=[];for(let t of e.sessionIds){let n=await b(t);n!==null&&s.push(n)}return s}async function z(e){try{let s=w.sessionKey(e),n=(await chrome.storage.sync.get(s))[s],o=[s];if(X(n))for(let r=0;r<n.chunkCount;r++)o.push(w.sessionChunkKey(e,r));return await chrome.storage.sync.remove(o),await H(e),{ok:!0}}catch(s){return{ok:!1,kind:"unknown",error:s instanceof Error?s:new Error(String(s))}}}async function J(e,s){let t=await b(e);if(t===null)return{ok:!1,kind:"unknown",error:new Error(`Session ${e} not found`)};if(t.tabs.some(o=>o.url===s.url))return{ok:!0};let n={...t,tabs:[...t.tabs,s]};return h(n)}function pe(e){let s=["grey","blue","red","yellow","green","pink","purple","cyan","orange"],t=0;for(let n of e)t=t*31+n.charCodeAt(0)>>>0;return s[t%s.length]}async function W(){if((await chrome.storage.local.get(w.MIGRATION_IN_PROGRESS))[w.MIGRATION_IN_PROGRESS]!==!0){await chrome.storage.local.set({[w.MIGRATION_IN_PROGRESS]:!0});try{if((await chrome.storage.sync.get(w.SCHEMA_VERSION))[w.SCHEMA_VERSION]===2)return;let o=(await chrome.storage.sync.get(w.SESSIONS_LEGACY))[w.SESSIONS_LEGACY];if(!o||o.length===0){await chrome.storage.sync.set({[w.SCHEMA_VERSION]:2});return}await chrome.storage.local.set({sessions_backup_v1:o,backup_at:Date.now()});let r=o.map(a=>({...a,color:a.color??pe(a.id)}));for(let a of r){let u=await h(a);if(!u.ok){console.error(`Migration: failed to write session ${a.id}:`,u.error);return}}let i=r[0];if(i!==void 0&&(await chrome.storage.sync.get(w.sessionKey(i.id)))[w.sessionKey(i.id)]===void 0){console.error("Migration: verification failed \u2014 aborting");return}await chrome.storage.sync.remove(w.SESSIONS_LEGACY),await chrome.storage.sync.set({[w.SCHEMA_VERSION]:2})}finally{await chrome.storage.local.remove(w.MIGRATION_IN_PROGRESS)}}}async function S(){let s=(await chrome.storage.sync.get(w.ACTIVE_SESSIONS))[w.ACTIVE_SESSIONS]??{},t={};for(let[n,o]of Object.entries(s)){let r=Number(n);Array.isArray(o)?t[r]=o:o&&typeof o=="object"&&"sessionId"in o&&(t[r]=[o])}return t}async function E(e){await chrome.storage.sync.set({[w.ACTIVE_SESSIONS]:e})}async function D(e){return(await S())[e]?.[0]??null}async function _(e,s){return(await S())[e]?.find(n=>n.sessionId===s)??null}async function A(e,s){let t=await S();if(s===null)delete t[e];else{let n=t[e]??[],o=n.findIndex(r=>r.sessionId===s.sessionId);o>=0?n[o]=s:n.unshift(s),t[e]=n}await E(t)}async function q(e,s){let t=await S(),o=(t[e]??[]).filter(r=>r.sessionId!==s);o.length===0?delete t[e]:t[e]=o,await E(t)}var me=["chrome://","chrome-extension://","about:","edge://","devtools://","view-source:"];function y(e){return e===void 0?!0:me.some(s=>e.startsWith(s))}async function I(e){if(e!==chrome.windows.WINDOW_ID_NONE)try{let s=await D(e);if(s===null){await chrome.action.setBadgeText({text:""}),await chrome.action.setTitle({title:`Tab Sessionizer
-No active session`});return}let t=await b(s.sessionId);if(t===null){await chrome.action.setBadgeText({text:""});return}let n=await chrome.tabs.query({windowId:e}),o=new Set(t.tabs.map(u=>u.url)),r=n.filter(u=>!y(u.url)&&!o.has(u.url??"")),i=r.length>0?"#f59e0b":"#22c55e";await chrome.action.setBadgeText({text:"\u25CF"}),await chrome.action.setBadgeBackgroundColor({color:i});let a=`Tab Sessionizer
-Session: ${t.name} (${t.tabs.length} tabs)`;r.length>0&&(a+=`
-\u26A0 ${r.length} tab(s) not in session`),await chrome.action.setTitle({title:a})}catch(s){console.error("Failed to update session indicator:",s)}}function Q(){chrome.runtime.onInstalled.addListener(()=>{W()}),chrome.runtime.onStartup.addListener(()=>{(async()=>{await W();let e=await chrome.windows.getAll();for(let s of e)s.id!==void 0&&await I(s.id)})()})}async function Z(e){try{return await chrome.scripting.executeScript({target:{tabId:e},files:["content.js"]}),!0}catch(s){return console.error("Failed to inject content script:",s),!1}}function v(e,s){chrome.tabs.sendMessage(e,s).catch(t=>{console.error("Failed to send message to tab:",t)})}async function we(e){!e.id||!e.url||y(e.url)||!await Z(e.id)||v(e.id,{type:"TOGGLE_UI"})}function ee(){chrome.action.onClicked.addListener(e=>{we(e)}),chrome.commands.onCommand.addListener(e=>{(async()=>{let[s]=await chrome.tabs.query({active:!0,currentWindow:!0});if(!s?.id||!s.url||y(s.url)||!await Z(s.id))return;let n=s.id;switch(e){case"toggle-ui":v(n,{type:"TOGGLE_UI"});break;case"add-all-to-new-session":v(n,{type:"PROMPT_NEW_SESSION",addAllTabs:!0});break;case"clean-exit":{let o=s.windowId,i=(await chrome.tabs.query({windowId:o})).filter(a=>typeof a.groupId=="number"&&a.groupId!==-1).map(a=>a.id).filter(a=>a!==void 0);if(i.length>0)try{await chrome.tabs.ungroup(i)}catch{}try{await chrome.windows.remove(o)}catch{}break}case"add-tab-to-session":{let o=await S(),r=new Set(Object.values(o).flat().map(i=>i.groupId).filter(i=>i!==void 0));if(s.groupId!==void 0&&s.groupId!==-1&&r.has(s.groupId)){v(n,{type:"SHOW_TOAST",message:"Tab is already part of an active session",toastType:"error"});break}v(n,{type:"TOGGLE_UI",selectSessionFor:"addCurrentTab"});break}case"add-tab-to-new-session":v(n,{type:"TOGGLE_UI",selectSessionFor:"addCurrentTab"});break}})()})}function te(e){throw new Error(`Unhandled message type: ${JSON.stringify(e)}`)}function P(e){let s=0;for(let t of e)s=s*31+t.charCodeAt(0)>>>0;return M[s%M.length]}async function se(e,s,t){if(s.length===0)return null;try{let n=await chrome.tabs.group({createProperties:{windowId:e},tabIds:s});return await chrome.tabGroups.update(n,{title:t.name,color:t.color}),n}catch(n){return console.warn("createGroupForTabs failed:",n),null}}async function g(e){try{return await chrome.tabGroups.get(e)}catch{return null}}async function x(e,s){if(await g(e)===null)return!1;try{return await chrome.tabs.group({groupId:e,tabIds:[s]}),!0}catch(n){return console.warn("addTabToGroup failed:",n),!1}}async function j(e,s){let t=e.tabs.map(i=>i.url).filter(i=>!y(i));if(t.length===0)return{tabIds:[],groupId:null};let o=(await Promise.all(t.map((i,a)=>chrome.tabs.create({windowId:s,url:i,active:a===0})))).map(i=>i.id).filter(i=>i!==void 0),r=await se(s,o,e);return{tabIds:o,groupId:r}}async function ne(e){let s=e.tabs.map(i=>i.url).filter(i=>!y(i));if(s.length===0)return{windowId:null,groupId:null};let t=await chrome.windows.create({url:s});if(!t||t.id===void 0)return{windowId:null,groupId:null};let o=(await chrome.tabs.query({windowId:t.id})).map(i=>i.id).filter(i=>i!==void 0),r=await se(t.id,o,e);return{windowId:t.id,groupId:r}}async function O(e){let s=await b(e);await z(e);let t=await S(),n=!1;for(let o of Object.keys(t)){let r=Number(o),i=t[r]??[],a=i.find(u=>u.sessionId===e);if(a!==void 0){if(a.groupId!==void 0&&await g(a.groupId)!==null){let p=(await chrome.tabs.query({groupId:a.groupId})).map(m=>m.id).filter(m=>m!==void 0);if(p.length>0)try{await chrome.tabs.ungroup(p)}catch{}}let u=i.filter(c=>c.sessionId!==e);u.length===0?delete t[r]:t[r]=u,n=!0}}if(n&&await E(t),s)try{let o=await chrome.tabGroups.query({title:s.name});for(let r of o){let a=(await chrome.tabs.query({groupId:r.id})).map(u=>u.id).filter(u=>u!==void 0);if(a.length>0)try{await chrome.tabs.ungroup(a)}catch{}}}catch{}}var V=class extends Error{issues;constructor(s,t=[]){super(s),this.name="SessionJsonError",this.issues=t}},Se=new Set(["http:","https:","file:"]);function U(e){return typeof e=="object"&&e!==null&&!Array.isArray(e)}function re(e){if(Array.isArray(e))return Ie(e);if(!U(e))throw new V("Expected a JSON object mapping session names to lists of URLs.");let s=[],t=[],n=Object.entries(e);return n.length===0&&s.push({path:"root",message:"No sessions found in the file.",severity:"error"}),n.forEach(([o,r],i)=>{let a=o.trim();if(a===""){s.push({path:`sessions[${i}]`,message:"Session name cannot be empty.",severity:"error"});return}if(!Array.isArray(r)){s.push({path:a,message:"Session value must be a list of URLs.",severity:"error"});return}let u=oe(r,a,s);t.push({name:a,tabs:u})}),{sessions:t,issues:s}}function Ie(e){let s=[],t=[];return e.length===0&&s.push({path:"root",message:"No sessions found in the file.",severity:"error"}),e.forEach((n,o)=>{let r=`sessions[${o}]`;if(!U(n)){s.push({path:r,message:"Session must be an object with a name and tabs.",severity:"error"});return}let i=typeof n.name=="string"?n.name.trim():"";if(i===""){s.push({path:`${r}.name`,message:'Session needs a non-empty "name".',severity:"error"});return}if(!Array.isArray(n.tabs)){s.push({path:`${r}.tabs`,message:'Session needs a "tabs" list.',severity:"error"});return}t.push({name:i,tabs:oe(n.tabs,i,s)})}),{sessions:t,issues:s}}function oe(e,s,t){let n=[],o=new Set;return e.forEach((r,i)=>{let a=`${s}[${i}]`,u=be(r,a,t);if(u!==null){if(o.has(u.url)){t.push({path:a,message:`Duplicate tab URL "${u.url}" skipped.`,severity:"warning"});return}o.add(u.url),n.push({...u,index:n.length})}}),n}function be(e,s,t){let n=typeof e=="string"?e:U(e)&&typeof e.url=="string"?e.url:void 0;if(n===void 0||n.trim()==="")return t.push({path:s,message:"Tab must be a non-empty URL string.",severity:"error"}),null;let o=n.trim(),r;try{r=new URL(o)}catch{return t.push({path:s,message:`"${o}" is not a valid URL.`,severity:"error"}),null}if(!Se.has(r.protocol))return t.push({path:s,message:`"${o}" uses ${r.protocol} \u2014 only http, https and file tabs can be imported.`,severity:"error"}),null;let i=U(e)&&typeof e.title=="string"?e.title.trim():"";return{url:o,title:i,favIconUrl:"",index:0}}var ge=/^(?:text\/html|application\/xhtml\+xml|text\/xhtml)\b/i;async function ie(e,s={}){let t=new Map,n=s.fetchFn??(typeof fetch=="function"?fetch:void 0);if(n===void 0)return t;let o=[...new Set(e)].filter(Ce);if(o.length===0)return t;let r=De(s.concurrency??6,1,12),i=Math.max(1,s.timeoutMs??8e3),a=Math.max(1,s.budgetMs??25e3),u=Date.now()+a,c=0,f=async()=>{for(;;){let p=c;if(c+=1,p>=o.length)return;let m=u-Date.now();if(m<=0)return;let d=o[p],l=await he(n,d,Math.min(i,m));l!==""&&t.set(d,l)}};return await Promise.all(Array.from({length:Math.min(r,o.length)},()=>f())),t}async function he(e,s,t){let n=new AbortController,o=setTimeout(()=>n.abort(),t);try{let r=await e(s,{signal:n.signal,redirect:"follow",credentials:"omit",headers:{accept:"text/html,application/xhtml+xml;q=0.9,*/*;q=0.8"}});if(!r.ok)return"";let i=r.headers.get("content-type")??"";if(i!==""&&!ge.test(i))return"";let a=await ye(r,i);return Ne(a)}catch{return""}finally{clearTimeout(o)}}async function ye(e,s){let t=e.body;if(t===null)return"";let n=t.getReader(),o=[],r=0,i=!1;try{for(;r<262144;){let{done:a,value:u}=await n.read();if(a){i=!0;break}if(u===void 0||u.byteLength===0)continue;let c=262144-r,f=u.byteLength>c?u.subarray(0,c):u;if(o.push(f),r+=f.byteLength,Te(f))break}}finally{i||await n.cancel().catch(()=>{})}return _e(Ee(o,r),s)}function Ee(e,s){let t=new Uint8Array(s),n=0;for(let o of e)t.set(o,n),n+=o.byteLength;return t}function Te(e){for(let s=0;s<e.length;s++)if(e[s]===60&&($(e,s,"</title")||$(e,s,"</head")||$(e,s,"<body")))return!0;return!1}function $(e,s,t){if(s+t.length>e.length)return!1;for(let n=0;n<t.length;n++){let o=e[s+n];if(o>=65&&o<=90&&(o+=32),o!==t.charCodeAt(n))return!1}return!0}function _e(e,s){let t=Ae(s)??Oe(e),n=t===null?["utf-8"]:[t,"utf-8"];for(let o of n)try{return new TextDecoder(o).decode(e)}catch{}return new TextDecoder("utf-8").decode(e)}function Ae(e){return/charset\s*=\s*["']?([^;"'\s]+)/i.exec(e)?.[1]??null}function Oe(e){let s=new TextDecoder("latin1").decode(e.subarray(0,4096)),t=/<meta\s+charset\s*=\s*["']?\s*([^"'\s/>;]+)/i.exec(s);return t?.[1]!==void 0?t[1]:/<meta[^>]+content\s*=\s*["'][^"']*charset\s*=\s*([^"'\s;]+)/i.exec(s)?.[1]??null}function Ne(e){let s=/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(e);return s===null?"":ve(Re(s[1]??""))}function ve(e){let s=e.replace(/\s+/g," ").trim();return s.length<=300?s:`${s.slice(0,299)}\u2026`}var xe={amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:"\xA0",ensp:"\u2002",emsp:"\u2003",thinsp:"\u2009",ndash:"\u2013",mdash:"\u2014",hellip:"\u2026",lsquo:"\u2018",rsquo:"\u2019",sbquo:"\u201A",ldquo:"\u201C",rdquo:"\u201D",bdquo:"\u201E",laquo:"\xAB",raquo:"\xBB",lsaquo:"\u2039",rsaquo:"\u203A",copy:"\xA9",reg:"\xAE",trade:"\u2122",deg:"\xB0",plusmn:"\xB1",times:"\xD7",divide:"\xF7",frac12:"\xBD",frac14:"\xBC",frac34:"\xBE",sup2:"\xB2",sup3:"\xB3",micro:"\xB5",para:"\xB6",sect:"\xA7",middot:"\xB7",bull:"\u2022",dagger:"\u2020",Dagger:"\u2021",permil:"\u2030",euro:"\u20AC",pound:"\xA3",yen:"\xA5",cent:"\xA2",curren:"\xA4",brvbar:"\xA6",uml:"\xA8",ordf:"\xAA",ordm:"\xBA",not:"\xAC",shy:"\xAD",macr:"\xAF",acute:"\xB4",cedil:"\xB8",iexcl:"\xA1",iquest:"\xBF",agrave:"\xE0",aacute:"\xE1",acirc:"\xE2",atilde:"\xE3",auml:"\xE4",aring:"\xE5",aelig:"\xE6",ccedil:"\xE7",egrave:"\xE8",eacute:"\xE9",ecirc:"\xEA",euml:"\xEB",igrave:"\xEC",iacute:"\xED",icirc:"\xEE",iuml:"\xEF",ntilde:"\xF1",ograve:"\xF2",oacute:"\xF3",ocirc:"\xF4",otilde:"\xF5",ouml:"\xF6",oslash:"\xF8",ugrave:"\xF9",uacute:"\xFA",ucirc:"\xFB",uuml:"\xFC",yacute:"\xFD",yuml:"\xFF",szlig:"\xDF"};function Re(e){return e.includes("&")?e.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]+);?/gi,(s,t)=>{if(t.startsWith("#")){let n=t[1]?.toLowerCase()==="x",o=n?t.slice(2):t.slice(1),r=Number.parseInt(o,n?16:10);return r>0&&r<=1114111&&(r<55296||r>57343)?String.fromCodePoint(r):s}return xe[t]??s}):e}function Ce(e){try{let{protocol:s}=new URL(e);return s==="http:"||s==="https:"}catch{return!1}}function De(e,s,t){return Number.isFinite(e)?Math.min(t,Math.max(s,Math.trunc(e))):s}function G(){return crypto.randomUUID()}async function ae(e,s){let t={mode:s,created:0,updated:0,deleted:0,skipped:0,errors:[]},n;try{let d=re(e);n=d.sessions;for(let l of d.issues)l.severity==="error"&&t.errors.push(`${l.path}: ${l.message}`);if(d.issues.some(l=>l.severity==="error"))return t.skipped+=Array.isArray(e)?e.length:1,t}catch(d){return t.errors.push(d instanceof Error?d.message:String(d)),t}if(s==="replace"&&n.length===0)return t.errors.push("Refusing to replace all sessions with an empty list."),t;let o=await T(),r=new Map;for(let d of o)r.has(d.name)||r.set(d.name,d);let i=new Map;for(let d of o)for(let l of d.tabs){let N=l.title.trim();N!==""&&!i.has(l.url)&&i.set(l.url,N)}let a=[],u=new Set;for(let d of n)for(let l of d.tabs)l.title.trim()!==""||i.has(l.url)||u.has(l.url)||(u.add(l.url),a.push(l.url));let c=await ie(a),f=Date.now(),p=new Set,m=[];for(let d of n){let l=r.get(d.name);if(l!==void 0&&p.has(l.id)){t.errors.push(`"${d.name}": matches a session that was already imported; skipped.`),t.skipped+=1;continue}let N=l?.id??G(),k={id:N,name:d.name,tabs:d.tabs.map(R=>({...R,title:R.title.trim()!==""?R.title:i.get(R.url)??c.get(R.url)??""})),createdAt:l?.createdAt??f,lastUsed:l?.lastUsed??f,color:l?.color??P(N)};l!==void 0&&p.add(l.id);let F=await h(k);if(!F.ok){t.errors.push(`"${k.name}": ${F.error?.message??"could not be saved"}`);continue}p.add(N),m.push(k),l!==void 0?t.updated+=1:t.created+=1}if(s==="replace"){for(let d of o)if(!p.has(d.id))try{await O(d.id),t.deleted+=1}catch(l){t.errors.push(`"${d.name}": could not be deleted \u2014 ${l instanceof Error?l.message:String(l)}`)}}return await Pe(m),t}async function Pe(e){if(e.length===0)return;let s=new Map(e.map(n=>[n.id,n])),t=await S();for(let n of Object.values(t))for(let o of n){let r=s.get(o.sessionId);if(!(r===void 0||o.groupId===void 0||await g(o.groupId)===null))try{await chrome.tabGroups.update(o.groupId,{title:r.name,color:r.color})}catch{}}}function ue(){chrome.runtime.onMessage.addListener((e,s,t)=>((async()=>{try{let n=await Ue(e,s);t(n)}catch(n){console.error("Background message handler error:",n),t({success:!1,error:n instanceof Error?n.message:String(n)})}})(),!0))}async function Ue(e,s){switch(e.type){case"GET_SESSIONS":return T();case"SAVE_SESSION":{let t=await T(),n=t.findIndex(r=>r.id===e.session.id);n!==-1?t[n]=e.session:t.push(e.session),await h(e.session);let o=await S();for(let r of Object.values(o)){let i=r.find(a=>a.sessionId===e.session.id);if(i?.groupId!==void 0&&await g(i.groupId)!==null)try{await chrome.tabGroups.update(i.groupId,{title:e.session.name})}catch{}}return{success:!0}}case"DELETE_SESSION":return await O(e.sessionId),{success:!0};case"CREATE_SESSION":{let t=Date.now(),n=G(),o={id:n,name:e.name,tabs:e.tabs??[],createdAt:t,lastUsed:t,color:P(n)},r=await h(o);if(!r.ok)return{success:!1,error:r.error?.message};if(e.windowId!==void 0){let i=e.windowId,a=await chrome.tabs.query({windowId:i}),u=new Set(o.tabs.map(p=>p.url)),c=a.filter(p=>p.url&&u.has(p.url)&&!y(p.url)).map(p=>p.id).filter(p=>p!==void 0),f;if(c.length>0)try{f=await chrome.tabs.group({createProperties:{windowId:i},tabIds:c}),await chrome.tabGroups.update(f,{title:o.name,color:o.color})}catch{f=void 0}await A(i,{sessionId:o.id,...f!==void 0?{groupId:f}:{}}),await I(i)}return{success:!0,session:o}}case"GET_ACTIVE_SESSION":{let t=e.windowId??s.tab?.windowId;if(t===void 0)return null;let o=(await S())[t]??[];if(o.length===0)return null;let[r]=await chrome.tabs.query({active:!0,windowId:t});if(r?.groupId!==void 0&&r.groupId!==-1){let a=o.find(u=>u.groupId===r.groupId);if(a!==void 0)return b(a.sessionId)}let i=o[0];return i!==void 0?b(i.sessionId):null}case"SET_ACTIVE_SESSION":{let t=e.windowId??s.tab?.windowId;return t===void 0?{success:!1}:(e.sessionId===null?await A(t,null):await A(t,{sessionId:e.sessionId}),await I(t),{success:!0})}case"GET_CURRENT_WINDOW_ID":return s.tab?.windowId!==void 0?s.tab.windowId:(await chrome.windows.getCurrent()).id??-1;case"GET_CURRENT_TAB":{let[t]=await chrome.tabs.query({active:!0,currentWindow:!0});return t&&t.url&&!y(t.url)?{url:t.url,title:t.title??"",favIconUrl:t.favIconUrl??"",index:t.index}:null}case"GET_ALL_WINDOW_TABS":{let t=e.windowId??s.tab?.windowId;if(t===void 0)return[];let o=(await chrome.tabs.query({windowId:t})).filter(r=>r.url&&!y(r.url));if(e.excludeGrouped){let r=await S(),i=new Set(Object.values(r).flat().map(a=>a.groupId).filter(a=>a!==void 0));i.size>0&&(o=o.filter(a=>a.groupId===void 0||!i.has(a.groupId)))}return o.map(r=>({url:r.url,title:r.title??"",favIconUrl:r.favIconUrl??"",index:r.index}))}case"OPEN_TABS":{let t=e.windowId;if(e.sessionId!==void 0){let o=await _(t,e.sessionId);if(o!==null&&o.groupId!==void 0){if(await g(o.groupId)!==null){let u=(await chrome.tabs.query({windowId:t,groupId:o.groupId}))[0];return u?.id!==void 0&&await chrome.tabs.update(u.id,{active:!0}),{success:!0,groupId:o.groupId}}await q(t,e.sessionId)}let r=await b(e.sessionId);if(r!==null){let{groupId:i}=await j(r,t);return await A(t,{sessionId:r.id,...i!==null?{groupId:i}:{}}),r.lastUsed=Date.now(),await h(r),await I(t),{success:!0,...i!==null?{groupId:i}:{}}}}let n=e.urls??[];for(let o of n)await chrome.tabs.create({url:o,windowId:t,active:!1});return{success:!0}}case"OPEN_TABS_NEW_WINDOW":{if(e.sessionId!==void 0){let r=await b(e.sessionId);if(r!==null){let{windowId:i,groupId:a}=await ne(r);return i!==null&&(await A(i,{sessionId:r.id,...a!==null?{groupId:a}:{}}),r.lastUsed=Date.now(),await h(r),await I(i)),{success:i!==null,windowId:i??void 0}}}let t=e.urls??[];if(t.length===0)return{success:!1,error:"No URLs provided"};let o=(await chrome.windows.create({url:t[0],focused:!0}))?.id;for(let r=1;r<t.length;r++)await chrome.tabs.create({url:t[r],windowId:o,active:!1});return{success:!0,windowId:o}}case"OPEN_TAB":return await chrome.tabs.create({url:e.url,windowId:e.windowId,active:!0}),{success:!0};case"OPEN_TAB_NEW_WINDOW":return{success:!0,windowId:(await chrome.windows.create({url:e.url,focused:!0}))?.id};case"ADD_TAB_TO_SESSION":{let n=(await T()).find(i=>i.id===e.sessionId);if(n===void 0)return{success:!1,error:"Session not found"};if(new Set(n.tabs.map(i=>i.url)).has(e.tab.url))return{success:!1,error:"Tab already in session"};n.tabs=[...n.tabs,e.tab],n.lastUsed=Date.now(),await h(n);let r=s.tab?.windowId;if(r!==void 0){await I(r);let i=await _(r,e.sessionId);if(i?.groupId!==void 0&&s.tab?.id!==void 0&&await g(i.groupId)!==null)try{await x(i.groupId,s.tab.id)}catch{}}return{success:!0}}case"ADD_TABS_TO_SESSION":{let n=(await T()).find(a=>a.id===e.sessionId);if(n===void 0)return{success:!1,error:"Session not found"};let o=new Set(n.tabs.map(a=>a.url)),r=e.tabs.filter(a=>!o.has(a.url));n.tabs=[...n.tabs,...r],n.lastUsed=Date.now(),await h(n);let i=s.tab?.windowId;if(i!==void 0){await I(i);let a=await _(i,e.sessionId);if(a?.groupId!==void 0&&r.length>0&&await g(a.groupId)!==null){let c=new Set(r.map(m=>m.url)),p=(await chrome.tabs.query({windowId:i})).filter(m=>m.url&&c.has(m.url)).map(m=>m.id).filter(m=>m!==void 0);for(let m of p)try{await x(a.groupId,m)}catch{}}}return{success:!0,addedCount:r.length}}case"REMOVE_TAB_FROM_SESSION":{let n=(await T()).find(r=>r.id===e.sessionId);if(n===void 0)return{success:!1,error:"Session not found"};if(n.tabs=n.tabs.filter(r=>r.url!==e.tabUrl),n.tabs.length===0){await O(n.id);let r=s.tab?.windowId;return r!==void 0&&await I(r),{success:!0}}n.lastUsed=Date.now(),await h(n);let o=s.tab?.windowId;if(o!==void 0){await I(o);let r=await _(o,e.sessionId);if(r?.groupId!==void 0&&await g(r.groupId)!==null){let u=(await chrome.tabs.query({windowId:o,groupId:r.groupId})).find(c=>c.url===e.tabUrl);if(u?.id!==void 0)try{await chrome.tabs.ungroup([u.id])}catch{}}}return{success:!0}}case"DELETE_SESSION_AND_CLOSE_TABS":{let t=await b(e.sessionId);if(!t)return{success:!1,error:"Session not found"};let n=t.name,o=new Set(t.tabs.map(a=>a.url)),r=await S(),i=0;for(let[a,u]of Object.entries(r)){let c=Number(a),f=u.find(m=>m.sessionId===e.sessionId);if(!f)continue;let p;f.groupId!==void 0?await g(f.groupId)!==null?p=(await chrome.tabs.query({windowId:c,groupId:f.groupId})).map(l=>l.id).filter(l=>l!==void 0):p=[]:p=(await chrome.tabs.query({windowId:c})).filter(d=>d.url&&o.has(d.url)&&!y(d.url)).map(d=>d.id).filter(d=>d!==void 0),p.length>0&&(await chrome.tabs.remove(p),i+=p.length)}return await O(e.sessionId),{success:!0,closedCount:i,sessionName:n}}case"DEACTIVATE_SESSION_AND_CLOSE_TABS":{let t=e.windowId??s.tab?.windowId;if(t===void 0)return{success:!1,error:"No window ID"};let n=await D(t);if(n===null)return{success:!1,error:"No active session"};let o=await b(n.sessionId),r=o?.name,i=[];if(n.groupId!==void 0)await g(n.groupId)!==null&&(i=(await chrome.tabs.query({windowId:t,groupId:n.groupId})).map(c=>c.id).filter(c=>c!==void 0));else{let a=new Set(o?.tabs.map(c=>c.url)??[]);i=(await chrome.tabs.query({windowId:t})).filter(c=>c.url&&a.has(c.url)&&!y(c.url)).map(c=>c.id).filter(c=>c!==void 0)}return i.length>0&&await chrome.tabs.remove(i),await q(t,n.sessionId),await I(t),{success:!0,closedCount:i.length,sessionName:r}}case"UPDATE_SESSION_INDICATOR":{let t=e.windowId??s.tab?.windowId;return t!==void 0&&await I(t),{success:!0}}case"OPEN_SEARCH_RESULT_TAB":{let{url:t,sessionId:n,windowId:o}=e,r=await b(n);if(r===null)return{action:"focused",sessionName:""};let i=await _(o,n);if(i===null){let{groupId:f}=await j(r,o);return await A(o,{sessionId:r.id,...f!==null?{groupId:f}:{}}),r.lastUsed=Date.now(),await h(r),await I(o),{action:"opened_whole_session",sessionName:r.name}}let u=(await chrome.tabs.query({windowId:o})).find(f=>f.url===t);if(u?.id!==void 0)return await chrome.tabs.update(u.id,{active:!0}),{action:"focused",sessionName:r.name};let c=await chrome.tabs.create({url:t,windowId:o,active:!0});if(c.id!==void 0&&i.groupId!==void 0&&await g(i.groupId)!==null)try{await x(i.groupId,c.id)}catch{}return await J(n,{url:t,title:r.tabs.find(f=>f.url===t)?.title??"",favIconUrl:r.tabs.find(f=>f.url===t)?.favIconUrl??"",index:c.index}),{action:"opened_in_session",sessionName:r.name}}case"MOVE_TAB_TO_SESSION":{let{tab:t,fromSessionId:n,toSessionId:o,windowId:r}=e,i=await b(n);i&&(i.tabs=i.tabs.filter(p=>p.url!==t.url),i.tabs.length===0?await O(i.id):(i.lastUsed=Date.now(),await h(i)));let a=await b(o);if(!a)return{success:!1,error:"Target session not found"};a.tabs.some(p=>p.url===t.url)||(a.tabs=[...a.tabs,t],a.lastUsed=Date.now(),await h(a));let u=await _(r,n);if(u?.groupId!==void 0&&await g(u.groupId)!==null){let d=(await chrome.tabs.query({windowId:r,groupId:u.groupId})).find(l=>l.url===t.url);if(d?.id!==void 0)try{await chrome.tabs.ungroup([d.id])}catch{}}let c=await _(r,o),f="moved_only";if(c!==null){let m=(await chrome.tabs.query({windowId:r})).find(d=>d.url===t.url);if(m?.id!==void 0){if(c.groupId!==void 0&&await g(c.groupId)!==null)try{await x(c.groupId,m.id)}catch{}await chrome.tabs.update(m.id,{active:!0}),f="focused"}else{let d=await chrome.tabs.create({url:t.url,windowId:r,active:!0});if(d.id!==void 0&&c.groupId!==void 0&&await g(c.groupId)!==null)try{await x(c.groupId,d.id)}catch{}f="opened_in_group"}}return await I(r),{success:!0,action:f}}case"GET_OPEN_SESSION_IDS":{let t;try{let r=await chrome.tabGroups.query({});t=new Set(r.map(i=>i.id))}catch{t=new Set}let n=await S(),o=[];for(let r of Object.values(n))for(let i of r)i.groupId!==void 0&&t.has(i.groupId)&&(o.includes(i.sessionId)||o.push(i.sessionId));return o}case"IMPORT_SESSIONS":return ae(e.sessions,e.mode);case"CLEAN_EXIT":{let t=s.tab?.windowId;if(t===void 0)return{success:!1};let o=(await chrome.tabs.query({windowId:t})).filter(r=>typeof r.groupId=="number"&&r.groupId!==-1).map(r=>r.id).filter(r=>r!==void 0);if(o.length>0)try{await chrome.tabs.ungroup(o)}catch{}try{await chrome.windows.remove(t)}catch{}return{success:!0}}default:return te(e)}}async function ce(e){let s=await S(),t=s[e]??[];if(t.length===0)return;let n=await chrome.tabs.query({windowId:e}),o=new Set(n.filter(i=>i.url&&!i.url.startsWith("chrome://")&&!i.url.startsWith("chrome-extension://")).map(i=>i.url)),r=[];for(let i of t){let a=await b(i.sessionId);a!==null&&a.tabs.some(c=>o.has(c.url))&&r.push(i)}r.length!==t.length&&(r.length===0?delete s[e]:s[e]=r,await E(s),await I(e))}function de(){chrome.tabs.onRemoved.addListener((e,s)=>{ce(s.windowId),I(s.windowId)}),chrome.tabGroups.onRemoved.addListener(e=>{(async()=>{let s=await S(),t=s[e.windowId]??[],n=t.findIndex(o=>o.groupId===e.id);n>=0&&(t[n]={sessionId:t[n].sessionId},s[e.windowId]=t,await E(s))})()}),chrome.tabGroups.onMoved.addListener(e=>{(async()=>{let s=await S();for(let[t,n]of Object.entries(s)){let o=Number(t);if(o===e.windowId)continue;let r=n.findIndex(c=>c.groupId===e.id);if(r<0)continue;let i=n[r],a=n.filter((c,f)=>f!==r);a.length===0?delete s[o]:s[o]=a;let u=s[e.windowId]??[];u.unshift({sessionId:i.sessionId,groupId:e.id}),s[e.windowId]=u,await E(s);break}})()}),chrome.windows.onRemoved.addListener(e=>{(async()=>{let s=await S();e in s&&(delete s[e],await E(s))})()}),chrome.windows.onFocusChanged.addListener(e=>{e!==chrome.windows.WINDOW_ID_NONE&&I(e)})}Q();ee();ue();de();})();
+"use strict";
+(() => {
+  // src/shared/storage-keys.ts
+  var SCHEMA_VERSION = 2;
+  var KEYS = {
+    SCHEMA_VERSION: "schema_version",
+    SESSION_INDEX: "session_index",
+    ACTIVE_SESSIONS: "activeSessions",
+    SESSIONS_LEGACY: "sessions",
+    // v1 format — migration only
+    MIGRATION_IN_PROGRESS: "migration_in_progress",
+    sessionKey: (id) => `session:${id}`,
+    sessionChunkKey: (id, i) => `session:${id}:tabs:${i}`
+  };
+
+  // src/shared/constants.ts
+  var GROUP_COLORS = [
+    "grey",
+    "blue",
+    "red",
+    "yellow",
+    "green",
+    "pink",
+    "purple",
+    "cyan",
+    "orange"
+  ];
+  var SYNC_QUOTA_BYTES_PER_ITEM = 8192;
+
+  // src/shared/session-tab.ts
+  var MAX_TITLE_LENGTH = 512;
+  var MAX_FAVICON_URL_LENGTH = 2048;
+  function sanitizeSessionTab(tab) {
+    const faviconIsInlineData = tab.favIconUrl.startsWith("data:");
+    const faviconIsTooLong = tab.favIconUrl.length > MAX_FAVICON_URL_LENGTH;
+    return {
+      ...tab,
+      title: tab.title.slice(0, MAX_TITLE_LENGTH),
+      favIconUrl: faviconIsInlineData || faviconIsTooLong ? "" : tab.favIconUrl
+    };
+  }
+
+  // src/background/session-index.ts
+  async function getSessionIndex() {
+    const data = await chrome.storage.sync.get(KEYS.SESSION_INDEX);
+    const existing = data[KEYS.SESSION_INDEX];
+    return existing ?? { sessionIds: [], schemaVersion: 2 };
+  }
+  async function saveSessionIndex(index) {
+    await chrome.storage.sync.set({ [KEYS.SESSION_INDEX]: index });
+  }
+  async function addToIndex(sessionId) {
+    const index = await getSessionIndex();
+    if (!index.sessionIds.includes(sessionId)) {
+      index.sessionIds.push(sessionId);
+      await saveSessionIndex(index);
+    }
+  }
+  async function removeFromIndex(sessionId) {
+    const index = await getSessionIndex();
+    index.sessionIds = index.sessionIds.filter((id) => id !== sessionId);
+    await saveSessionIndex(index);
+  }
+
+  // src/background/session-store.ts
+  function isChunked(value) {
+    return typeof value === "object" && value !== null && "_chunked" in value;
+  }
+  function estimateBytes(obj) {
+    return new TextEncoder().encode(JSON.stringify(obj)).length;
+  }
+  async function syncSet(items) {
+    try {
+      await chrome.storage.sync.set(items);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/quota/i.test(msg)) {
+        return {
+          ok: false,
+          kind: "quota",
+          error: new Error(
+            "Sync storage quota exceeded (8KB per item / 100KB total). Remove old sessions or split the session into smaller ones."
+          )
+        };
+      }
+      if (msg.includes("MAX_WRITE_OPERATIONS")) return { ok: false, kind: "rate", error: err instanceof Error ? err : new Error(msg) };
+      return { ok: false, kind: "unknown", error: err instanceof Error ? err : new Error(msg) };
+    }
+  }
+  var SYNC_ITEM_HEADROOM = 256;
+  var MAX_ITEM_BYTES = SYNC_QUOTA_BYTES_PER_ITEM - SYNC_ITEM_HEADROOM;
+  function compactTabForStorage(tab) {
+    if (estimateBytes(tab) + 1 <= MAX_ITEM_BYTES) return tab;
+    const trimmed = { ...tab, title: tab.title.slice(0, 128), favIconUrl: "" };
+    if (estimateBytes(trimmed) + 1 <= MAX_ITEM_BYTES) return trimmed;
+    return null;
+  }
+  function buildTabChunks(tabs) {
+    const chunks = [];
+    let current = [];
+    let currentBytes = 2;
+    let skipped = 0;
+    for (const tab of tabs) {
+      const compact = compactTabForStorage(tab);
+      if (compact === null) {
+        skipped += 1;
+        continue;
+      }
+      const tabBytes = estimateBytes(compact) + 1;
+      if (current.length > 0 && currentBytes + tabBytes > MAX_ITEM_BYTES) {
+        chunks.push(current);
+        current = [];
+        currentBytes = 2;
+      }
+      current.push(compact);
+      currentBytes += tabBytes;
+    }
+    if (current.length > 0) chunks.push(current);
+    return { chunks, skipped };
+  }
+  async function writeSession(session) {
+    const mainKey = KEYS.sessionKey(session.id);
+    const tabs = session.tabs.map(sanitizeSessionTab);
+    const normalized = { ...session, tabs };
+    const bytes = estimateBytes(normalized) + estimateBytes(mainKey);
+    if (bytes <= MAX_ITEM_BYTES) {
+      const result2 = await syncSet({ [mainKey]: normalized });
+      if (result2.ok) await addToIndex(session.id);
+      return result2;
+    }
+    const { chunks, skipped } = buildTabChunks(tabs);
+    if (skipped > 0) {
+      console.warn(`writeSession: skipped ${skipped} tab(s) that are too large for sync storage`);
+    }
+    if (chunks.length === 0 && tabs.length > 0) {
+      return {
+        ok: false,
+        kind: "per_item",
+        error: new Error("Session tabs are too large for sync storage (8KB per item).")
+      };
+    }
+    const meta = {
+      id: session.id,
+      name: session.name,
+      createdAt: session.createdAt,
+      lastUsed: session.lastUsed,
+      color: session.color,
+      tabCount: tabs.length - skipped,
+      chunkCount: chunks.length,
+      _chunked: true
+    };
+    const items = { [mainKey]: meta };
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i];
+      if (chunk !== void 0) {
+        items[KEYS.sessionChunkKey(session.id, i)] = chunk;
+      }
+    }
+    const result = await syncSet(items);
+    if (result.ok) await addToIndex(session.id);
+    return result;
+  }
+  async function readSession(id) {
+    const mainKey = KEYS.sessionKey(id);
+    const data = await chrome.storage.sync.get(mainKey);
+    const value = data[mainKey];
+    if (value === void 0) return null;
+    if (isChunked(value)) {
+      const chunkKeys = Array.from(
+        { length: value.chunkCount },
+        (_, i) => KEYS.sessionChunkKey(id, i)
+      );
+      const chunkData = await chrome.storage.sync.get(chunkKeys);
+      const tabs = [];
+      for (const key of chunkKeys) {
+        const chunk = chunkData[key];
+        if (chunk) tabs.push(...chunk);
+      }
+      return {
+        id: value.id,
+        name: value.name,
+        tabs,
+        createdAt: value.createdAt,
+        lastUsed: value.lastUsed,
+        color: value.color
+      };
+    }
+    return value;
+  }
+  async function listSessions() {
+    const index = await getSessionIndex();
+    const sessions = [];
+    for (const id of index.sessionIds) {
+      const session = await readSession(id);
+      if (session !== null) sessions.push(session);
+    }
+    return sessions;
+  }
+  async function deleteSession(id) {
+    try {
+      const mainKey = KEYS.sessionKey(id);
+      const data = await chrome.storage.sync.get(mainKey);
+      const value = data[mainKey];
+      const keysToRemove = [mainKey];
+      if (isChunked(value)) {
+        for (let i = 0; i < value.chunkCount; i++) {
+          keysToRemove.push(KEYS.sessionChunkKey(id, i));
+        }
+      }
+      await chrome.storage.sync.remove(keysToRemove);
+      await removeFromIndex(id);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, kind: "unknown", error: err instanceof Error ? err : new Error(String(err)) };
+    }
+  }
+  async function addTabIfNew(sessionId, tab) {
+    const session = await readSession(sessionId);
+    if (session === null) {
+      return { ok: false, kind: "unknown", error: new Error(`Session ${sessionId} not found`) };
+    }
+    if (session.tabs.some((t) => t.url === tab.url)) {
+      return { ok: true };
+    }
+    const updated = { ...session, tabs: [...session.tabs, tab] };
+    return writeSession(updated);
+  }
+
+  // src/background/migration.ts
+  function pickColorForMigration(sessionId) {
+    const colors = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
+    let h = 0;
+    for (const c of sessionId) h = h * 31 + c.charCodeAt(0) >>> 0;
+    return colors[h % colors.length];
+  }
+  async function run() {
+    const lockData = await chrome.storage.local.get(KEYS.MIGRATION_IN_PROGRESS);
+    if (lockData[KEYS.MIGRATION_IN_PROGRESS] === true) {
+      return;
+    }
+    await chrome.storage.local.set({ [KEYS.MIGRATION_IN_PROGRESS]: true });
+    try {
+      const versionData = await chrome.storage.sync.get(KEYS.SCHEMA_VERSION);
+      const currentVersion = versionData[KEYS.SCHEMA_VERSION];
+      if (currentVersion === SCHEMA_VERSION) return;
+      const legacyData = await chrome.storage.sync.get(KEYS.SESSIONS_LEGACY);
+      const legacySessions = legacyData[KEYS.SESSIONS_LEGACY];
+      if (!legacySessions || legacySessions.length === 0) {
+        await chrome.storage.sync.set({ [KEYS.SCHEMA_VERSION]: SCHEMA_VERSION });
+        return;
+      }
+      await chrome.storage.local.set({
+        sessions_backup_v1: legacySessions,
+        backup_at: Date.now()
+      });
+      const sessionsToMigrate = legacySessions.map((s) => ({
+        ...s,
+        color: s.color ?? pickColorForMigration(s.id)
+      }));
+      for (const session of sessionsToMigrate) {
+        const result = await writeSession(session);
+        if (!result.ok) {
+          console.error(`Migration: failed to write session ${session.id}:`, result.error);
+          return;
+        }
+      }
+      const firstSession = sessionsToMigrate[0];
+      if (firstSession !== void 0) {
+        const verifyData = await chrome.storage.sync.get(KEYS.sessionKey(firstSession.id));
+        if (verifyData[KEYS.sessionKey(firstSession.id)] === void 0) {
+          console.error("Migration: verification failed \u2014 aborting");
+          return;
+        }
+      }
+      await chrome.storage.sync.remove(KEYS.SESSIONS_LEGACY);
+      await chrome.storage.sync.set({ [KEYS.SCHEMA_VERSION]: SCHEMA_VERSION });
+    } finally {
+      await chrome.storage.local.remove(KEYS.MIGRATION_IN_PROGRESS);
+    }
+  }
+
+  // src/background/active-sessions.ts
+  async function getActiveSessions() {
+    const data = await chrome.storage.sync.get(KEYS.ACTIVE_SESSIONS);
+    const raw = data[KEYS.ACTIVE_SESSIONS] ?? {};
+    const result = {};
+    for (const [key, value] of Object.entries(raw)) {
+      const winId = Number(key);
+      if (Array.isArray(value)) {
+        result[winId] = value;
+      } else if (value && typeof value === "object" && "sessionId" in value) {
+        result[winId] = [value];
+      }
+    }
+    return result;
+  }
+  async function saveActiveSessions(sessions) {
+    await chrome.storage.sync.set({ [KEYS.ACTIVE_SESSIONS]: sessions });
+  }
+  async function getActiveSessionEntry(windowId) {
+    const sessions = await getActiveSessions();
+    return sessions[windowId]?.[0] ?? null;
+  }
+  async function findActiveSessionEntry(windowId, sessionId) {
+    const sessions = await getActiveSessions();
+    return sessions[windowId]?.find((e) => e.sessionId === sessionId) ?? null;
+  }
+  async function setActiveSessionEntry(windowId, entry) {
+    const sessions = await getActiveSessions();
+    if (entry === null) {
+      delete sessions[windowId];
+    } else {
+      const entries = sessions[windowId] ?? [];
+      const idx = entries.findIndex((e) => e.sessionId === entry.sessionId);
+      if (idx >= 0) {
+        entries[idx] = entry;
+      } else {
+        entries.unshift(entry);
+      }
+      sessions[windowId] = entries;
+    }
+    await saveActiveSessions(sessions);
+  }
+  async function removeActiveSessionEntry(windowId, sessionId) {
+    const sessions = await getActiveSessions();
+    const entries = sessions[windowId] ?? [];
+    const filtered = entries.filter((e) => e.sessionId !== sessionId);
+    if (filtered.length === 0) {
+      delete sessions[windowId];
+    } else {
+      sessions[windowId] = filtered;
+    }
+    await saveActiveSessions(sessions);
+  }
+  async function isUrlInActiveSession(windowId, url) {
+    if (url === void 0) return false;
+    const sessions = await getActiveSessions();
+    for (const entry of sessions[windowId] ?? []) {
+      const session = await readSession(entry.sessionId);
+      if (session?.tabs.some((t) => t.url === url)) return true;
+    }
+    return false;
+  }
+
+  // src/shared/url-filter.ts
+  var PRIVILEGED_PREFIXES = [
+    "chrome://",
+    "chrome-extension://",
+    "moz-extension://",
+    "resource://",
+    "about:",
+    "edge://",
+    "devtools://",
+    "view-source:"
+  ];
+  function isPrivilegedUrl(url) {
+    if (url === void 0) return true;
+    return PRIVILEGED_PREFIXES.some((prefix) => url.startsWith(prefix));
+  }
+
+  // src/background/indicator.ts
+  async function updateIndicator(windowId) {
+    if (windowId === chrome.windows.WINDOW_ID_NONE) return;
+    try {
+      const entry = await getActiveSessionEntry(windowId);
+      if (entry === null) {
+        await chrome.action.setBadgeText({ text: "" });
+        await chrome.action.setTitle({ title: "Tab Sessionizer\nNo active session" });
+        return;
+      }
+      const session = await readSession(entry.sessionId);
+      if (session === null) {
+        await chrome.action.setBadgeText({ text: "" });
+        return;
+      }
+      const tabs = await chrome.tabs.query({ windowId });
+      const sessionUrls = new Set(session.tabs.map((t) => t.url));
+      const tabsOutsideSession = tabs.filter(
+        (t) => !isPrivilegedUrl(t.url) && !sessionUrls.has(t.url ?? "")
+      );
+      const badgeColor = tabsOutsideSession.length > 0 ? "#f59e0b" : "#22c55e";
+      await chrome.action.setBadgeText({ text: "\u25CF" });
+      await chrome.action.setBadgeBackgroundColor({ color: badgeColor });
+      let tooltip = `Tab Sessionizer
+Session: ${session.name} (${session.tabs.length} tabs)`;
+      if (tabsOutsideSession.length > 0) {
+        tooltip += `
+\u26A0 ${tabsOutsideSession.length} tab(s) not in session`;
+      }
+      await chrome.action.setTitle({ title: tooltip });
+    } catch (err) {
+      console.error("Failed to update session indicator:", err);
+    }
+  }
+
+  // src/background/lifecycle.ts
+  function registerLifecycle() {
+    chrome.runtime.onInstalled.addListener(() => {
+      void run();
+    });
+    chrome.runtime.onStartup.addListener(() => {
+      void (async () => {
+        await run();
+        const windows = await chrome.windows.getAll();
+        for (const w of windows) {
+          if (w.id !== void 0) {
+            await updateIndicator(w.id);
+          }
+        }
+      })();
+    });
+  }
+
+  // src/shared/browser.ts
+  function supportsTabGroups() {
+    const api = chrome;
+    if (typeof api.tabGroups === "undefined" || typeof api.tabs?.group !== "function") {
+      return false;
+    }
+    if (typeof chrome.runtime.getManifest === "function") {
+      const permissions = chrome.runtime.getManifest().permissions;
+      if (permissions !== void 0 && !permissions.includes("tabGroups")) return false;
+    }
+    return true;
+  }
+
+  // src/background/commands.ts
+  async function injectContentScript(tabId) {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: ["content.js"]
+      });
+      return true;
+    } catch (err) {
+      console.error("Failed to inject content script:", err);
+      return false;
+    }
+  }
+  function sendToTab(tabId, message) {
+    chrome.tabs.sendMessage(tabId, message).catch((err) => {
+      console.error("Failed to send message to tab:", err);
+    });
+  }
+  async function toggleUiForTab(tab) {
+    if (!tab.id || !tab.url || isPrivilegedUrl(tab.url)) return;
+    const injected = await injectContentScript(tab.id);
+    if (!injected) return;
+    sendToTab(tab.id, { type: "TOGGLE_UI" });
+  }
+  function registerCommands() {
+    chrome.action.onClicked.addListener((tab) => {
+      void toggleUiForTab(tab);
+    });
+    chrome.commands.onCommand.addListener((command) => {
+      void (async () => {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (!tab?.id) return;
+        if (!tab.url || isPrivilegedUrl(tab.url)) return;
+        const injected = await injectContentScript(tab.id);
+        if (!injected) return;
+        const tabId = tab.id;
+        switch (command) {
+          case "toggle-ui":
+          case "toggle-ui-alt":
+            sendToTab(tabId, { type: "TOGGLE_UI" });
+            break;
+          case "add-all-to-new-session":
+            sendToTab(tabId, { type: "PROMPT_NEW_SESSION", addAllTabs: true });
+            break;
+          case "clean-exit": {
+            const windowId = tab.windowId;
+            if (supportsTabGroups()) {
+              const windowTabs = await chrome.tabs.query({ windowId });
+              const groupedIds = windowTabs.filter((t) => typeof t.groupId === "number" && t.groupId !== -1).map((t) => t.id).filter((id) => id !== void 0);
+              if (groupedIds.length > 0) {
+                try {
+                  await chrome.tabs.ungroup(groupedIds);
+                } catch {
+                }
+              }
+            }
+            try {
+              await chrome.windows.remove(windowId);
+            } catch {
+            }
+            break;
+          }
+          case "add-tab-to-session": {
+            let alreadyActive;
+            if (supportsTabGroups()) {
+              const activeSessions = await getActiveSessions();
+              const activeGroupIds = new Set(
+                Object.values(activeSessions).flat().map((e) => e.groupId).filter((id) => id !== void 0)
+              );
+              alreadyActive = tab.groupId !== void 0 && tab.groupId !== -1 && activeGroupIds.has(tab.groupId);
+            } else {
+              alreadyActive = await isUrlInActiveSession(tab.windowId, tab.url);
+            }
+            if (alreadyActive) {
+              sendToTab(tabId, {
+                type: "SHOW_TOAST",
+                message: "Tab is already part of an active session",
+                toastType: "error"
+              });
+              break;
+            }
+            sendToTab(tabId, { type: "TOGGLE_UI", selectSessionFor: "addCurrentTab" });
+            break;
+          }
+          case "add-tab-to-new-session":
+            sendToTab(tabId, { type: "TOGGLE_UI", selectSessionFor: "addCurrentTab" });
+            break;
+        }
+      })();
+    });
+  }
+
+  // src/shared/messages.ts
+  function assertNever(x) {
+    throw new Error(`Unhandled message type: ${JSON.stringify(x)}`);
+  }
+
+  // src/background/tab-groups.ts
+  function pickColor(sessionId) {
+    let h = 0;
+    for (const c of sessionId) h = h * 31 + c.charCodeAt(0) >>> 0;
+    return GROUP_COLORS[h % GROUP_COLORS.length];
+  }
+  async function createGroupForTabs(windowId, tabIds, session) {
+    if (tabIds.length === 0 || !supportsTabGroups()) return null;
+    try {
+      const groupId = await chrome.tabs.group({
+        createProperties: { windowId },
+        tabIds
+      });
+      await chrome.tabGroups.update(groupId, {
+        title: session.name,
+        color: session.color
+      });
+      return groupId;
+    } catch (err) {
+      console.warn("createGroupForTabs failed:", err);
+      return null;
+    }
+  }
+  async function tryGetGroup(groupId) {
+    if (!supportsTabGroups()) return null;
+    try {
+      return await chrome.tabGroups.get(groupId);
+    } catch {
+      return null;
+    }
+  }
+  async function addTabToGroup(groupId, tabId) {
+    if (!supportsTabGroups()) return false;
+    const group = await tryGetGroup(groupId);
+    if (group === null) return false;
+    try {
+      await chrome.tabs.group({ groupId, tabIds: [tabId] });
+      return true;
+    } catch (err) {
+      console.warn("addTabToGroup failed:", err);
+      return false;
+    }
+  }
+  async function openSessionTabs(session, windowId) {
+    const urls = session.tabs.map((t) => t.url).filter((url) => !isPrivilegedUrl(url));
+    if (urls.length === 0) return { tabIds: [], groupId: null };
+    const createdTabs = await Promise.all(
+      urls.map(
+        (url, i) => chrome.tabs.create({ windowId, url, active: i === 0 })
+      )
+    );
+    const tabIds = createdTabs.map((t) => t.id).filter((id) => id !== void 0);
+    const groupId = await createGroupForTabs(windowId, tabIds, session);
+    return { tabIds, groupId };
+  }
+  async function openSessionInNewWindow(session) {
+    const urls = session.tabs.map((t) => t.url).filter((url) => !isPrivilegedUrl(url));
+    if (urls.length === 0) return { windowId: null, groupId: null };
+    const w = await chrome.windows.create({ url: urls });
+    if (!w || w.id === void 0) return { windowId: null, groupId: null };
+    const tabs = await chrome.tabs.query({ windowId: w.id });
+    const tabIds = tabs.map((t) => t.id).filter((id) => id !== void 0);
+    const groupId = await createGroupForTabs(w.id, tabIds, session);
+    return { windowId: w.id, groupId };
+  }
+
+  // src/background/session-cleanup.ts
+  async function performDeleteSession(sessionId) {
+    const sessionToDelete = await readSession(sessionId);
+    await deleteSession(sessionId);
+    const activeSessions = await getActiveSessions();
+    let changed = false;
+    for (const windowIdStr of Object.keys(activeSessions)) {
+      const winId = Number(windowIdStr);
+      const entries = activeSessions[winId] ?? [];
+      const matchingEntry = entries.find((e) => e.sessionId === sessionId);
+      if (matchingEntry !== void 0) {
+        if (matchingEntry.groupId !== void 0) {
+          const group = await tryGetGroup(matchingEntry.groupId);
+          if (group !== null) {
+            const groupTabs = await chrome.tabs.query({ groupId: matchingEntry.groupId });
+            const tabIds = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
+            if (tabIds.length > 0) {
+              try {
+                await chrome.tabs.ungroup(tabIds);
+              } catch {
+              }
+            }
+          }
+        }
+        const remaining = entries.filter((e) => e.sessionId !== sessionId);
+        if (remaining.length === 0) {
+          delete activeSessions[winId];
+        } else {
+          activeSessions[winId] = remaining;
+        }
+        changed = true;
+      }
+    }
+    if (changed) await saveActiveSessions(activeSessions);
+    if (sessionToDelete) {
+      try {
+        const namedGroups = await chrome.tabGroups.query({ title: sessionToDelete.name });
+        for (const group of namedGroups) {
+          const groupTabs = await chrome.tabs.query({ groupId: group.id });
+          const tabIds = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
+          if (tabIds.length > 0) {
+            try {
+              await chrome.tabs.ungroup(tabIds);
+            } catch {
+            }
+          }
+        }
+      } catch {
+      }
+    }
+  }
+
+  // src/shared/session-json.ts
+  var SessionJsonError = class extends Error {
+    issues;
+    constructor(message, issues = []) {
+      super(message);
+      this.name = "SessionJsonError";
+      this.issues = issues;
+    }
+  };
+  var IMPORTABLE_PROTOCOLS = /* @__PURE__ */ new Set(["http:", "https:", "file:"]);
+  function isPlainObject(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+  function normalizeSessionsDocument(document) {
+    if (Array.isArray(document)) return normalizeSessionObjects(document);
+    if (!isPlainObject(document)) {
+      throw new SessionJsonError("Expected a JSON object mapping session names to lists of URLs.");
+    }
+    const issues = [];
+    const sessions = [];
+    const entries = Object.entries(document);
+    if (entries.length === 0) {
+      issues.push({ path: "root", message: "No sessions found in the file.", severity: "error" });
+    }
+    entries.forEach(([rawName, rawTabs], sessionIndex) => {
+      const name = rawName.trim();
+      if (name === "") {
+        issues.push({ path: `sessions[${sessionIndex}]`, message: "Session name cannot be empty.", severity: "error" });
+        return;
+      }
+      if (!Array.isArray(rawTabs)) {
+        issues.push({ path: name, message: "Session value must be a list of URLs.", severity: "error" });
+        return;
+      }
+      const tabs = normalizeTabs(rawTabs, name, issues);
+      sessions.push({ name, tabs });
+    });
+    return { sessions, issues };
+  }
+  function normalizeSessionObjects(items) {
+    const issues = [];
+    const sessions = [];
+    if (items.length === 0) {
+      issues.push({ path: "root", message: "No sessions found in the file.", severity: "error" });
+    }
+    items.forEach((raw, sessionIndex) => {
+      const path = `sessions[${sessionIndex}]`;
+      if (!isPlainObject(raw)) {
+        issues.push({ path, message: "Session must be an object with a name and tabs.", severity: "error" });
+        return;
+      }
+      const name = typeof raw.name === "string" ? raw.name.trim() : "";
+      if (name === "") {
+        issues.push({ path: `${path}.name`, message: 'Session needs a non-empty "name".', severity: "error" });
+        return;
+      }
+      if (!Array.isArray(raw.tabs)) {
+        issues.push({ path: `${path}.tabs`, message: 'Session needs a "tabs" list.', severity: "error" });
+        return;
+      }
+      sessions.push({ name, tabs: normalizeTabs(raw.tabs, name, issues) });
+    });
+    return { sessions, issues };
+  }
+  function normalizeTabs(rawTabs, pathPrefix, issues) {
+    const tabs = [];
+    const seenUrls = /* @__PURE__ */ new Set();
+    rawTabs.forEach((raw, tabIndex) => {
+      const path = `${pathPrefix}[${tabIndex}]`;
+      const tab = normalizeTab(raw, path, issues);
+      if (tab === null) return;
+      if (seenUrls.has(tab.url)) {
+        issues.push({ path, message: `Duplicate tab URL "${tab.url}" skipped.`, severity: "warning" });
+        return;
+      }
+      seenUrls.add(tab.url);
+      tabs.push({ ...tab, index: tabs.length });
+    });
+    return tabs;
+  }
+  function normalizeTab(raw, path, issues) {
+    const rawUrl = typeof raw === "string" ? raw : isPlainObject(raw) && typeof raw.url === "string" ? raw.url : void 0;
+    if (rawUrl === void 0 || rawUrl.trim() === "") {
+      issues.push({ path, message: "Tab must be a non-empty URL string.", severity: "error" });
+      return null;
+    }
+    const url = rawUrl.trim();
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      issues.push({ path, message: `"${url}" is not a valid URL.`, severity: "error" });
+      return null;
+    }
+    if (!IMPORTABLE_PROTOCOLS.has(parsedUrl.protocol)) {
+      issues.push({
+        path,
+        message: `"${url}" uses ${parsedUrl.protocol} \u2014 only http, https and file tabs can be imported.`,
+        severity: "error"
+      });
+      return null;
+    }
+    const rawTitle = isPlainObject(raw) && typeof raw.title === "string" ? raw.title.trim() : "";
+    return {
+      url,
+      // Titles supplied by structured payloads are kept; URL-only backups get
+      // their real title filled in by the background import resolver.
+      title: rawTitle,
+      favIconUrl: "",
+      index: 0
+    };
+  }
+
+  // src/background/title-resolver.ts
+  var DEFAULT_CONCURRENCY = 6;
+  var DEFAULT_TIMEOUT_MS = 8e3;
+  var DEFAULT_BUDGET_MS = 25e3;
+  var MAX_BODY_BYTES = 256 * 1024;
+  var MAX_TITLE_LENGTH2 = 300;
+  var HTML_CONTENT_TYPE = /^(?:text\/html|application\/xhtml\+xml|text\/xhtml)\b/i;
+  async function resolvePageTitles(urls, options = {}) {
+    const titles = /* @__PURE__ */ new Map();
+    const fetchFn = options.fetchFn ?? (typeof fetch === "function" ? fetch : void 0);
+    if (fetchFn === void 0) return titles;
+    const unique = [...new Set(urls)].filter(isHttpUrl);
+    if (unique.length === 0) return titles;
+    const concurrency = clamp(options.concurrency ?? DEFAULT_CONCURRENCY, 1, 12);
+    const perRequestTimeout = Math.max(1, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    const budgetMs = Math.max(1, options.budgetMs ?? DEFAULT_BUDGET_MS);
+    const deadline = Date.now() + budgetMs;
+    let next = 0;
+    const worker = async () => {
+      while (true) {
+        const index = next;
+        next += 1;
+        if (index >= unique.length) return;
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return;
+        const url = unique[index];
+        const title = await fetchPageTitle(fetchFn, url, Math.min(perRequestTimeout, remaining));
+        if (title !== "") titles.set(url, title);
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, unique.length) }, () => worker())
+    );
+    return titles;
+  }
+  async function fetchPageTitle(fetchFn, url, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetchFn(url, {
+        signal: controller.signal,
+        redirect: "follow",
+        credentials: "omit",
+        headers: { accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8" }
+      });
+      if (!response.ok) return "";
+      const contentType = response.headers.get("content-type") ?? "";
+      if (contentType !== "" && !HTML_CONTENT_TYPE.test(contentType)) return "";
+      const html = await readHtml(response, contentType);
+      return extractHtmlTitle(html);
+    } catch {
+      return "";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function readHtml(response, contentType) {
+    const body = response.body;
+    if (body === null) return "";
+    const reader = body.getReader();
+    const chunks = [];
+    let total = 0;
+    let streamDone = false;
+    try {
+      while (total < MAX_BODY_BYTES) {
+        const { done, value } = await reader.read();
+        if (done) {
+          streamDone = true;
+          break;
+        }
+        if (value === void 0 || value.byteLength === 0) continue;
+        const remaining = MAX_BODY_BYTES - total;
+        const chunk = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+        chunks.push(chunk);
+        total += chunk.byteLength;
+        if (hasHeadEnded(chunk)) break;
+      }
+    } finally {
+      if (!streamDone) {
+        await reader.cancel().catch(() => void 0);
+      }
+    }
+    return decodeHtmlBytes(concatBytes(chunks, total), contentType);
+  }
+  function concatBytes(chunks, total) {
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return bytes;
+  }
+  function hasHeadEnded(chunk) {
+    for (let i = 0; i < chunk.length; i++) {
+      if (chunk[i] !== 60) continue;
+      if (asciiEqualsAt(chunk, i, "</title") || asciiEqualsAt(chunk, i, "</head") || asciiEqualsAt(chunk, i, "<body")) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function asciiEqualsAt(bytes, index, token) {
+    if (index + token.length > bytes.length) return false;
+    for (let i = 0; i < token.length; i++) {
+      let byte = bytes[index + i];
+      if (byte >= 65 && byte <= 90) byte += 32;
+      if (byte !== token.charCodeAt(i)) return false;
+    }
+    return true;
+  }
+  function decodeHtmlBytes(bytes, contentType) {
+    const charset = charsetFromContentType(contentType) ?? sniffCharset(bytes);
+    const encodings = charset === null ? ["utf-8"] : [charset, "utf-8"];
+    for (const encoding of encodings) {
+      try {
+        return new TextDecoder(encoding).decode(bytes);
+      } catch {
+      }
+    }
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  function charsetFromContentType(contentType) {
+    const match = /charset\s*=\s*["']?([^;"'\s]+)/i.exec(contentType);
+    return match?.[1] ?? null;
+  }
+  function sniffCharset(bytes) {
+    const head = new TextDecoder("latin1").decode(bytes.subarray(0, 4096));
+    const metaCharset = /<meta\s+charset\s*=\s*["']?\s*([^"'\s/>;]+)/i.exec(head);
+    if (metaCharset?.[1] !== void 0) return metaCharset[1];
+    const httpEquiv = /<meta[^>]+content\s*=\s*["'][^"']*charset\s*=\s*([^"'\s;]+)/i.exec(head);
+    return httpEquiv?.[1] ?? null;
+  }
+  function extractHtmlTitle(html) {
+    const match = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html);
+    if (match === null) return "";
+    const title = normalizeTitle(decodeHtmlEntities(match[1] ?? ""));
+    return title;
+  }
+  function normalizeTitle(raw) {
+    const title = raw.replace(/\s+/g, " ").trim();
+    if (title.length <= MAX_TITLE_LENGTH2) return title;
+    return `${title.slice(0, MAX_TITLE_LENGTH2 - 1)}\u2026`;
+  }
+  var NAMED_ENTITIES = {
+    amp: "&",
+    lt: "<",
+    gt: ">",
+    quot: '"',
+    apos: "'",
+    nbsp: "\xA0",
+    ensp: "\u2002",
+    emsp: "\u2003",
+    thinsp: "\u2009",
+    ndash: "\u2013",
+    mdash: "\u2014",
+    hellip: "\u2026",
+    lsquo: "\u2018",
+    rsquo: "\u2019",
+    sbquo: "\u201A",
+    ldquo: "\u201C",
+    rdquo: "\u201D",
+    bdquo: "\u201E",
+    laquo: "\xAB",
+    raquo: "\xBB",
+    lsaquo: "\u2039",
+    rsaquo: "\u203A",
+    copy: "\xA9",
+    reg: "\xAE",
+    trade: "\u2122",
+    deg: "\xB0",
+    plusmn: "\xB1",
+    times: "\xD7",
+    divide: "\xF7",
+    frac12: "\xBD",
+    frac14: "\xBC",
+    frac34: "\xBE",
+    sup2: "\xB2",
+    sup3: "\xB3",
+    micro: "\xB5",
+    para: "\xB6",
+    sect: "\xA7",
+    middot: "\xB7",
+    bull: "\u2022",
+    dagger: "\u2020",
+    Dagger: "\u2021",
+    permil: "\u2030",
+    euro: "\u20AC",
+    pound: "\xA3",
+    yen: "\xA5",
+    cent: "\xA2",
+    curren: "\xA4",
+    brvbar: "\xA6",
+    uml: "\xA8",
+    ordf: "\xAA",
+    ordm: "\xBA",
+    not: "\xAC",
+    shy: "\xAD",
+    macr: "\xAF",
+    acute: "\xB4",
+    cedil: "\xB8",
+    iexcl: "\xA1",
+    iquest: "\xBF",
+    agrave: "\xE0",
+    aacute: "\xE1",
+    acirc: "\xE2",
+    atilde: "\xE3",
+    auml: "\xE4",
+    aring: "\xE5",
+    aelig: "\xE6",
+    ccedil: "\xE7",
+    egrave: "\xE8",
+    eacute: "\xE9",
+    ecirc: "\xEA",
+    euml: "\xEB",
+    igrave: "\xEC",
+    iacute: "\xED",
+    icirc: "\xEE",
+    iuml: "\xEF",
+    ntilde: "\xF1",
+    ograve: "\xF2",
+    oacute: "\xF3",
+    ocirc: "\xF4",
+    otilde: "\xF5",
+    ouml: "\xF6",
+    oslash: "\xF8",
+    ugrave: "\xF9",
+    uacute: "\xFA",
+    ucirc: "\xFB",
+    uuml: "\xFC",
+    yacute: "\xFD",
+    yuml: "\xFF",
+    szlig: "\xDF"
+  };
+  function decodeHtmlEntities(text) {
+    if (!text.includes("&")) return text;
+    return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]+);?/gi, (match, entity) => {
+      if (entity.startsWith("#")) {
+        const hex = entity[1]?.toLowerCase() === "x";
+        const digits = hex ? entity.slice(2) : entity.slice(1);
+        const codePoint = Number.parseInt(digits, hex ? 16 : 10);
+        if (codePoint > 0 && codePoint <= 1114111 && (codePoint < 55296 || codePoint > 57343)) {
+          return String.fromCodePoint(codePoint);
+        }
+        return match;
+      }
+      return NAMED_ENTITIES[entity] ?? match;
+    });
+  }
+  function isHttpUrl(url) {
+    try {
+      const { protocol } = new URL(url);
+      return protocol === "http:" || protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+  function clamp(value, min, max) {
+    if (!Number.isFinite(value)) return min;
+    return Math.min(max, Math.max(min, Math.trunc(value)));
+  }
+
+  // src/shared/uuid.ts
+  function uuid() {
+    return crypto.randomUUID();
+  }
+
+  // src/background/import-export.ts
+  async function importSessions(rawSessions, mode) {
+    const summary = {
+      mode,
+      created: 0,
+      updated: 0,
+      deleted: 0,
+      skipped: 0,
+      errors: []
+    };
+    let inputs;
+    try {
+      const normalized = normalizeSessionsDocument(rawSessions);
+      inputs = normalized.sessions;
+      for (const issue of normalized.issues) {
+        if (issue.severity === "error") {
+          summary.errors.push(`${issue.path}: ${issue.message}`);
+        }
+      }
+      if (normalized.issues.some((issue) => issue.severity === "error")) {
+        summary.skipped += Array.isArray(rawSessions) ? rawSessions.length : 1;
+        return summary;
+      }
+    } catch (err) {
+      summary.errors.push(err instanceof Error ? err.message : String(err));
+      return summary;
+    }
+    if (mode === "replace" && inputs.length === 0) {
+      summary.errors.push("Refusing to replace all sessions with an empty list.");
+      return summary;
+    }
+    const existing = await listSessions();
+    const byName = /* @__PURE__ */ new Map();
+    for (const session of existing) {
+      if (!byName.has(session.name)) byName.set(session.name, session);
+    }
+    const knownTitles = /* @__PURE__ */ new Map();
+    for (const session of existing) {
+      for (const tab of session.tabs) {
+        const title = tab.title.trim();
+        if (title !== "" && !knownTitles.has(tab.url)) knownTitles.set(tab.url, title);
+      }
+    }
+    const unresolvedUrls = [];
+    const queuedUrls = /* @__PURE__ */ new Set();
+    for (const input of inputs) {
+      for (const tab of input.tabs) {
+        if (tab.title.trim() !== "" || knownTitles.has(tab.url) || queuedUrls.has(tab.url)) continue;
+        queuedUrls.add(tab.url);
+        unresolvedUrls.push(tab.url);
+      }
+    }
+    const fetchedTitles = await resolvePageTitles(unresolvedUrls);
+    const now = Date.now();
+    const usedIds = /* @__PURE__ */ new Set();
+    const written = [];
+    for (const input of inputs) {
+      const target = byName.get(input.name);
+      if (target !== void 0 && usedIds.has(target.id)) {
+        summary.errors.push(`"${input.name}": matches a session that was already imported; skipped.`);
+        summary.skipped += 1;
+        continue;
+      }
+      const id = target?.id ?? uuid();
+      const session = {
+        id,
+        name: input.name,
+        tabs: input.tabs.map((tab) => ({
+          ...tab,
+          title: tab.title.trim() !== "" ? tab.title : knownTitles.get(tab.url) ?? fetchedTitles.get(tab.url) ?? ""
+        })),
+        createdAt: target?.createdAt ?? now,
+        lastUsed: target?.lastUsed ?? now,
+        color: target?.color ?? pickColor(id)
+      };
+      if (target !== void 0) usedIds.add(target.id);
+      const result = await writeSession(session);
+      if (!result.ok) {
+        summary.errors.push(`"${session.name}": ${result.error?.message ?? "could not be saved"}`);
+        continue;
+      }
+      usedIds.add(id);
+      written.push(session);
+      if (target !== void 0) summary.updated += 1;
+      else summary.created += 1;
+    }
+    if (mode === "replace") {
+      for (const session of existing) {
+        if (usedIds.has(session.id)) continue;
+        try {
+          await performDeleteSession(session.id);
+          summary.deleted += 1;
+        } catch (err) {
+          summary.errors.push(`"${session.name}": could not be deleted \u2014 ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    }
+    await syncGroupTitles(written);
+    return summary;
+  }
+  async function syncGroupTitles(sessions) {
+    if (sessions.length === 0) return;
+    const byId = new Map(sessions.map((session) => [session.id, session]));
+    const activeSessions = await getActiveSessions();
+    for (const entries of Object.values(activeSessions)) {
+      for (const entry of entries) {
+        const session = byId.get(entry.sessionId);
+        if (session === void 0 || entry.groupId === void 0) continue;
+        const group = await tryGetGroup(entry.groupId);
+        if (group === null) continue;
+        try {
+          await chrome.tabGroups.update(entry.groupId, {
+            title: session.name,
+            color: session.color
+          });
+        } catch {
+        }
+      }
+    }
+  }
+
+  // src/background/messaging.ts
+  function registerMessaging() {
+    chrome.runtime.onMessage.addListener(
+      (message, sender, sendResponse) => {
+        void (async () => {
+          try {
+            const response = await handleMessage(message, sender);
+            sendResponse(response);
+          } catch (err) {
+            console.error("Background message handler error:", err);
+            sendResponse({ success: false, error: err instanceof Error ? err.message : String(err) });
+          }
+        })();
+        return true;
+      }
+    );
+  }
+  async function handleMessage(message, sender) {
+    switch (message.type) {
+      case "GET_SESSIONS":
+        return listSessions();
+      case "SAVE_SESSION": {
+        const sessions = await listSessions();
+        const existingIndex = sessions.findIndex((s) => s.id === message.session.id);
+        if (existingIndex !== -1) {
+          sessions[existingIndex] = message.session;
+        } else {
+          sessions.push(message.session);
+        }
+        await writeSession(message.session);
+        const allActiveSessions = await getActiveSessions();
+        for (const entries of Object.values(allActiveSessions)) {
+          const entry = entries.find((e) => e.sessionId === message.session.id);
+          if (entry?.groupId !== void 0) {
+            const group = await tryGetGroup(entry.groupId);
+            if (group !== null) {
+              try {
+                await chrome.tabGroups.update(entry.groupId, { title: message.session.name });
+              } catch {
+              }
+            }
+          }
+        }
+        return { success: true };
+      }
+      case "DELETE_SESSION": {
+        await performDeleteSession(message.sessionId);
+        return { success: true };
+      }
+      case "CREATE_SESSION": {
+        const now = Date.now();
+        const id = uuid();
+        const session = {
+          id,
+          name: message.name,
+          tabs: message.tabs ?? [],
+          createdAt: now,
+          lastUsed: now,
+          color: pickColor(id)
+        };
+        const result = await writeSession(session);
+        if (!result.ok) return { success: false, error: result.error?.message };
+        if (message.windowId !== void 0) {
+          const windowId = message.windowId;
+          const windowTabs = await chrome.tabs.query({ windowId });
+          const sessionUrls = new Set(session.tabs.map((t) => t.url));
+          const matchingTabIds = windowTabs.filter((t) => t.url && sessionUrls.has(t.url) && !isPrivilegedUrl(t.url)).map((t) => t.id).filter((id2) => id2 !== void 0);
+          let groupId;
+          if (matchingTabIds.length > 0) {
+            try {
+              groupId = await chrome.tabs.group({
+                createProperties: { windowId },
+                tabIds: matchingTabIds
+              });
+              await chrome.tabGroups.update(groupId, { title: session.name, color: session.color });
+            } catch {
+              groupId = void 0;
+            }
+          }
+          await setActiveSessionEntry(windowId, {
+            sessionId: session.id,
+            ...groupId !== void 0 ? { groupId } : {}
+          });
+          await updateIndicator(windowId);
+        }
+        return { success: true, session };
+      }
+      case "GET_ACTIVE_SESSION": {
+        const windowId = message.windowId ?? sender.tab?.windowId;
+        if (windowId === void 0) return null;
+        const allEntries = await getActiveSessions();
+        const windowEntries = allEntries[windowId] ?? [];
+        if (windowEntries.length === 0) return null;
+        const [focusedTab] = await chrome.tabs.query({ active: true, windowId });
+        if (focusedTab?.groupId !== void 0 && focusedTab.groupId !== -1) {
+          const match = windowEntries.find((e) => e.groupId === focusedTab.groupId);
+          if (match !== void 0) return readSession(match.sessionId);
+        }
+        if (!supportsTabGroups() && focusedTab?.url !== void 0) {
+          for (const entry of windowEntries) {
+            const session = await readSession(entry.sessionId);
+            if (session?.tabs.some((t) => t.url === focusedTab.url)) return session;
+          }
+        }
+        const first = windowEntries[0];
+        return first !== void 0 ? readSession(first.sessionId) : null;
+      }
+      case "SET_ACTIVE_SESSION": {
+        const windowId = message.windowId ?? sender.tab?.windowId;
+        if (windowId === void 0) return { success: false };
+        if (message.sessionId === null) {
+          await setActiveSessionEntry(windowId, null);
+        } else {
+          await setActiveSessionEntry(windowId, { sessionId: message.sessionId });
+        }
+        await updateIndicator(windowId);
+        return { success: true };
+      }
+      case "GET_CURRENT_WINDOW_ID": {
+        if (sender.tab?.windowId !== void 0) {
+          return sender.tab.windowId;
+        }
+        const win = await chrome.windows.getCurrent();
+        return win.id ?? -1;
+      }
+      case "GET_CURRENT_TAB": {
+        const senderTab = sender.tab;
+        let tab;
+        if (senderTab?.id !== void 0) {
+          try {
+            tab = await chrome.tabs.get(senderTab.id);
+          } catch {
+            tab = senderTab;
+          }
+        } else {
+          [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        }
+        if (!tab) return null;
+        return tab.url && !isPrivilegedUrl(tab.url) ? sanitizeSessionTab({
+          url: tab.url,
+          title: tab.title ?? "",
+          favIconUrl: tab.favIconUrl ?? "",
+          index: tab.index
+        }) : null;
+      }
+      case "GET_ALL_WINDOW_TABS": {
+        const windowId = message.windowId ?? sender.tab?.windowId;
+        if (windowId === void 0) return [];
+        const tabs = await chrome.tabs.query({ windowId });
+        let filtered = tabs.filter((t) => t.url && !isPrivilegedUrl(t.url));
+        if (message.excludeGrouped) {
+          if (supportsTabGroups()) {
+            const activeSessions = await getActiveSessions();
+            const activeGroupIds = new Set(
+              Object.values(activeSessions).flat().map((e) => e.groupId).filter((id) => id !== void 0)
+            );
+            if (activeGroupIds.size > 0) {
+              filtered = filtered.filter((t) => t.groupId === void 0 || !activeGroupIds.has(t.groupId));
+            }
+          } else {
+            const activeSessions = await getActiveSessions();
+            const activeUrls = /* @__PURE__ */ new Set();
+            for (const entry of activeSessions[windowId] ?? []) {
+              const session = await readSession(entry.sessionId);
+              for (const tab of session?.tabs ?? []) activeUrls.add(tab.url);
+            }
+            if (activeUrls.size > 0) {
+              filtered = filtered.filter((t) => !activeUrls.has(t.url));
+            }
+          }
+        }
+        return filtered.map((t) => sanitizeSessionTab({
+          url: t.url,
+          title: t.title ?? "",
+          favIconUrl: t.favIconUrl ?? "",
+          index: t.index
+        }));
+      }
+      case "OPEN_TABS": {
+        const windowId = message.windowId;
+        if (message.sessionId !== void 0) {
+          const existingEntry = await findActiveSessionEntry(windowId, message.sessionId);
+          if (existingEntry !== null && existingEntry.groupId !== void 0) {
+            const group = await tryGetGroup(existingEntry.groupId);
+            if (group !== null) {
+              const groupTabs = await chrome.tabs.query({ windowId, groupId: existingEntry.groupId });
+              const firstTab = groupTabs[0];
+              if (firstTab?.id !== void 0) {
+                await chrome.tabs.update(firstTab.id, { active: true });
+              }
+              return { success: true, groupId: existingEntry.groupId };
+            }
+            await removeActiveSessionEntry(windowId, message.sessionId);
+          } else if (existingEntry !== null && !supportsTabGroups()) {
+            const existingSession = await readSession(message.sessionId);
+            const windowTabs = await chrome.tabs.query({ windowId });
+            const openTab = existingSession?.tabs.map((t) => windowTabs.find((wt) => wt.url === t.url)).find((t) => t?.id !== void 0);
+            if (openTab?.id !== void 0) {
+              await chrome.tabs.update(openTab.id, { active: true });
+              return { success: true };
+            }
+          }
+          const session = await readSession(message.sessionId);
+          if (session !== null) {
+            const { groupId } = await openSessionTabs(session, windowId);
+            await setActiveSessionEntry(windowId, {
+              sessionId: session.id,
+              ...groupId !== null ? { groupId } : {}
+            });
+            session.lastUsed = Date.now();
+            await writeSession(session);
+            await updateIndicator(windowId);
+            return { success: true, ...groupId !== null ? { groupId } : {} };
+          }
+        }
+        const urls = message.urls ?? [];
+        for (const url of urls) {
+          await chrome.tabs.create({ url, windowId, active: false });
+        }
+        return { success: true };
+      }
+      case "OPEN_TABS_NEW_WINDOW": {
+        if (message.sessionId !== void 0) {
+          const session = await readSession(message.sessionId);
+          if (session !== null) {
+            const { windowId: newWindowId2, groupId } = await openSessionInNewWindow(session);
+            if (newWindowId2 !== null) {
+              await setActiveSessionEntry(newWindowId2, {
+                sessionId: session.id,
+                ...groupId !== null ? { groupId } : {}
+              });
+              session.lastUsed = Date.now();
+              await writeSession(session);
+              await updateIndicator(newWindowId2);
+            }
+            return { success: newWindowId2 !== null, windowId: newWindowId2 ?? void 0 };
+          }
+        }
+        const urls = message.urls ?? [];
+        if (urls.length === 0) {
+          return { success: false, error: "No URLs provided" };
+        }
+        const newWindow = await chrome.windows.create({ url: urls[0], focused: true });
+        const newWindowId = newWindow?.id;
+        for (let i = 1; i < urls.length; i++) {
+          await chrome.tabs.create({ url: urls[i], windowId: newWindowId, active: false });
+        }
+        return { success: true, windowId: newWindowId };
+      }
+      case "OPEN_TAB": {
+        await chrome.tabs.create({ url: message.url, windowId: message.windowId, active: true });
+        return { success: true };
+      }
+      case "OPEN_TAB_NEW_WINDOW": {
+        const newWindow = await chrome.windows.create({ url: message.url, focused: true });
+        return { success: true, windowId: newWindow?.id };
+      }
+      case "ADD_TAB_TO_SESSION": {
+        const sessions = await listSessions();
+        const session = sessions.find((s) => s.id === message.sessionId);
+        if (session === void 0) {
+          return { success: false, error: "Session not found" };
+        }
+        const existingUrls = new Set(session.tabs.map((t) => t.url));
+        if (existingUrls.has(message.tab.url)) {
+          return { success: false, error: "Tab already in session" };
+        }
+        session.tabs = [...session.tabs, message.tab];
+        session.lastUsed = Date.now();
+        await writeSession(session);
+        const windowId = sender.tab?.windowId;
+        if (windowId !== void 0) {
+          await updateIndicator(windowId);
+          const entry = await findActiveSessionEntry(windowId, message.sessionId);
+          if (entry?.groupId !== void 0 && sender.tab?.id !== void 0) {
+            const group = await tryGetGroup(entry.groupId);
+            if (group !== null) {
+              try {
+                await addTabToGroup(entry.groupId, sender.tab.id);
+              } catch {
+              }
+            }
+          }
+        }
+        return { success: true };
+      }
+      case "ADD_TABS_TO_SESSION": {
+        const sessions = await listSessions();
+        const session = sessions.find((s) => s.id === message.sessionId);
+        if (session === void 0) {
+          return { success: false, error: "Session not found" };
+        }
+        const existingUrls = new Set(session.tabs.map((t) => t.url));
+        const newTabs = message.tabs.filter((t) => !existingUrls.has(t.url));
+        session.tabs = [...session.tabs, ...newTabs];
+        session.lastUsed = Date.now();
+        await writeSession(session);
+        const windowId = sender.tab?.windowId;
+        if (windowId !== void 0) {
+          await updateIndicator(windowId);
+          const entry = await findActiveSessionEntry(windowId, message.sessionId);
+          if (entry?.groupId !== void 0 && newTabs.length > 0) {
+            const group = await tryGetGroup(entry.groupId);
+            if (group !== null) {
+              const newTabUrls = new Set(newTabs.map((t) => t.url));
+              const windowTabs = await chrome.tabs.query({ windowId });
+              const newTabIds = windowTabs.filter((t) => t.url && newTabUrls.has(t.url)).map((t) => t.id).filter((id) => id !== void 0);
+              for (const tabId of newTabIds) {
+                try {
+                  await addTabToGroup(entry.groupId, tabId);
+                } catch {
+                }
+              }
+            }
+          }
+        }
+        return { success: true, addedCount: newTabs.length };
+      }
+      case "REMOVE_TAB_FROM_SESSION": {
+        const sessions = await listSessions();
+        const session = sessions.find((s) => s.id === message.sessionId);
+        if (session === void 0) {
+          return { success: false, error: "Session not found" };
+        }
+        session.tabs = session.tabs.filter((t) => t.url !== message.tabUrl);
+        if (session.tabs.length === 0) {
+          await performDeleteSession(session.id);
+          const windowId2 = sender.tab?.windowId;
+          if (windowId2 !== void 0) await updateIndicator(windowId2);
+          return { success: true };
+        }
+        session.lastUsed = Date.now();
+        await writeSession(session);
+        const windowId = sender.tab?.windowId;
+        if (windowId !== void 0) {
+          await updateIndicator(windowId);
+          const entry = await findActiveSessionEntry(windowId, message.sessionId);
+          if (entry?.groupId !== void 0) {
+            const group = await tryGetGroup(entry.groupId);
+            if (group !== null) {
+              const windowTabs = await chrome.tabs.query({ windowId, groupId: entry.groupId });
+              const matchingTab = windowTabs.find((t) => t.url === message.tabUrl);
+              if (matchingTab?.id !== void 0) {
+                try {
+                  await chrome.tabs.ungroup([matchingTab.id]);
+                } catch {
+                }
+              }
+            }
+          }
+        }
+        return { success: true };
+      }
+      case "DELETE_SESSION_AND_CLOSE_TABS": {
+        const session = await readSession(message.sessionId);
+        if (!session) return { success: false, error: "Session not found" };
+        const sessionName = session.name;
+        const sessionUrls = new Set(session.tabs.map((t) => t.url));
+        const allActiveSessions = await getActiveSessions();
+        let totalClosed = 0;
+        for (const [winIdStr, entries] of Object.entries(allActiveSessions)) {
+          const winId = Number(winIdStr);
+          const entry = entries.find((e) => e.sessionId === message.sessionId);
+          if (!entry) continue;
+          let tabIdsToClose;
+          if (entry.groupId !== void 0) {
+            const group = await tryGetGroup(entry.groupId);
+            if (group !== null) {
+              const groupTabs = await chrome.tabs.query({ windowId: winId, groupId: entry.groupId });
+              tabIdsToClose = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
+            } else {
+              tabIdsToClose = [];
+            }
+          } else {
+            const windowTabs = await chrome.tabs.query({ windowId: winId });
+            tabIdsToClose = windowTabs.filter((t) => t.url && sessionUrls.has(t.url) && !isPrivilegedUrl(t.url)).map((t) => t.id).filter((id) => id !== void 0);
+          }
+          if (tabIdsToClose.length > 0) {
+            await chrome.tabs.remove(tabIdsToClose);
+            totalClosed += tabIdsToClose.length;
+          }
+        }
+        await performDeleteSession(message.sessionId);
+        return { success: true, closedCount: totalClosed, sessionName };
+      }
+      case "DEACTIVATE_SESSION_AND_CLOSE_TABS": {
+        const windowId = message.windowId ?? sender.tab?.windowId;
+        if (windowId === void 0) return { success: false, error: "No window ID" };
+        const entry = await getActiveSessionEntry(windowId);
+        if (entry === null) return { success: false, error: "No active session" };
+        const session = await readSession(entry.sessionId);
+        const sessionName = session?.name;
+        let tabIdsToClose = [];
+        if (entry.groupId !== void 0) {
+          const group = await tryGetGroup(entry.groupId);
+          if (group !== null) {
+            const groupTabs = await chrome.tabs.query({ windowId, groupId: entry.groupId });
+            tabIdsToClose = groupTabs.map((t) => t.id).filter((id) => id !== void 0);
+          }
+        } else {
+          const sessionUrls = new Set(session?.tabs.map((t) => t.url) ?? []);
+          const windowTabs = await chrome.tabs.query({ windowId });
+          tabIdsToClose = windowTabs.filter((t) => t.url && sessionUrls.has(t.url) && !isPrivilegedUrl(t.url)).map((t) => t.id).filter((id) => id !== void 0);
+        }
+        if (tabIdsToClose.length > 0) {
+          await chrome.tabs.remove(tabIdsToClose);
+        }
+        await removeActiveSessionEntry(windowId, entry.sessionId);
+        await updateIndicator(windowId);
+        return { success: true, closedCount: tabIdsToClose.length, sessionName };
+      }
+      case "UPDATE_SESSION_INDICATOR": {
+        const windowId = message.windowId ?? sender.tab?.windowId;
+        if (windowId !== void 0) await updateIndicator(windowId);
+        return { success: true };
+      }
+      case "OPEN_SEARCH_RESULT_TAB": {
+        const { url, sessionId, windowId } = message;
+        const session = await readSession(sessionId);
+        if (session === null) return { action: "focused", sessionName: "" };
+        const existingEntry = await findActiveSessionEntry(windowId, sessionId);
+        if (existingEntry === null) {
+          const { groupId } = await openSessionTabs(session, windowId);
+          await setActiveSessionEntry(windowId, {
+            sessionId: session.id,
+            ...groupId !== null ? { groupId } : {}
+          });
+          session.lastUsed = Date.now();
+          await writeSession(session);
+          await updateIndicator(windowId);
+          return { action: "opened_whole_session", sessionName: session.name };
+        }
+        const windowTabs = await chrome.tabs.query({ windowId });
+        const openTab = windowTabs.find((t) => t.url === url);
+        if (openTab?.id !== void 0) {
+          await chrome.tabs.update(openTab.id, { active: true });
+          return { action: "focused", sessionName: session.name };
+        }
+        const newTab = await chrome.tabs.create({ url, windowId, active: true });
+        if (newTab.id !== void 0 && existingEntry.groupId !== void 0) {
+          const group = await tryGetGroup(existingEntry.groupId);
+          if (group !== null) {
+            try {
+              await addTabToGroup(existingEntry.groupId, newTab.id);
+            } catch {
+            }
+          }
+        }
+        await addTabIfNew(sessionId, sanitizeSessionTab({
+          url,
+          title: session.tabs.find((t) => t.url === url)?.title ?? "",
+          favIconUrl: session.tabs.find((t) => t.url === url)?.favIconUrl ?? "",
+          index: newTab.index
+        }));
+        return { action: "opened_in_session", sessionName: session.name };
+      }
+      case "MOVE_TAB_TO_SESSION": {
+        const { tab, fromSessionId, toSessionId, windowId } = message;
+        const sourceSession = await readSession(fromSessionId);
+        if (sourceSession) {
+          sourceSession.tabs = sourceSession.tabs.filter((t) => t.url !== tab.url);
+          if (sourceSession.tabs.length === 0) {
+            await performDeleteSession(sourceSession.id);
+          } else {
+            sourceSession.lastUsed = Date.now();
+            await writeSession(sourceSession);
+          }
+        }
+        const targetSession = await readSession(toSessionId);
+        if (!targetSession) return { success: false, error: "Target session not found" };
+        if (!targetSession.tabs.some((t) => t.url === tab.url)) {
+          targetSession.tabs = [...targetSession.tabs, tab];
+          targetSession.lastUsed = Date.now();
+          await writeSession(targetSession);
+        }
+        const sourceEntry = await findActiveSessionEntry(windowId, fromSessionId);
+        if (sourceEntry?.groupId !== void 0) {
+          const srcGroup = await tryGetGroup(sourceEntry.groupId);
+          if (srcGroup !== null) {
+            const srcTabs = await chrome.tabs.query({ windowId, groupId: sourceEntry.groupId });
+            const physicalTab = srcTabs.find((t) => t.url === tab.url);
+            if (physicalTab?.id !== void 0) {
+              try {
+                await chrome.tabs.ungroup([physicalTab.id]);
+              } catch {
+              }
+            }
+          }
+        }
+        const targetEntry = await findActiveSessionEntry(windowId, toSessionId);
+        let action = "moved_only";
+        if (targetEntry !== null) {
+          const windowTabs = await chrome.tabs.query({ windowId });
+          const existingTab = windowTabs.find((t) => t.url === tab.url);
+          if (existingTab?.id !== void 0) {
+            if (targetEntry.groupId !== void 0) {
+              const tgtGroup = await tryGetGroup(targetEntry.groupId);
+              if (tgtGroup !== null) {
+                try {
+                  await addTabToGroup(targetEntry.groupId, existingTab.id);
+                } catch {
+                }
+              }
+            }
+            await chrome.tabs.update(existingTab.id, { active: true });
+            action = "focused";
+          } else {
+            const newTab = await chrome.tabs.create({ url: tab.url, windowId, active: true });
+            if (newTab.id !== void 0 && targetEntry.groupId !== void 0) {
+              const tgtGroup = await tryGetGroup(targetEntry.groupId);
+              if (tgtGroup !== null) {
+                try {
+                  await addTabToGroup(targetEntry.groupId, newTab.id);
+                } catch {
+                }
+              }
+            }
+            action = "opened_in_group";
+          }
+        }
+        await updateIndicator(windowId);
+        return { success: true, action };
+      }
+      case "GET_OPEN_SESSION_IDS": {
+        if (!supportsTabGroups()) {
+          const tabs = await chrome.tabs.query({});
+          const openUrls = new Set(
+            tabs.map((t) => t.url).filter((url) => url !== void 0)
+          );
+          const activeSessions = await getActiveSessions();
+          const ids2 = [];
+          for (const entries of Object.values(activeSessions)) {
+            for (const entry of entries) {
+              if (ids2.includes(entry.sessionId)) continue;
+              const session = await readSession(entry.sessionId);
+              if (session?.tabs.some((t) => openUrls.has(t.url))) ids2.push(entry.sessionId);
+            }
+          }
+          return ids2;
+        }
+        let liveGroupIds;
+        try {
+          const groups = await chrome.tabGroups.query({});
+          liveGroupIds = new Set(groups.map((g) => g.id));
+        } catch {
+          liveGroupIds = /* @__PURE__ */ new Set();
+        }
+        const allSessions = await getActiveSessions();
+        const ids = [];
+        for (const entries of Object.values(allSessions)) {
+          for (const entry of entries) {
+            if (entry.groupId !== void 0 && liveGroupIds.has(entry.groupId)) {
+              if (!ids.includes(entry.sessionId)) ids.push(entry.sessionId);
+            }
+          }
+        }
+        return ids;
+      }
+      case "IMPORT_SESSIONS":
+        return importSessions(message.sessions, message.mode);
+      case "CLEAN_EXIT": {
+        const windowId = sender.tab?.windowId;
+        if (windowId === void 0) return { success: false };
+        const windowTabs = await chrome.tabs.query({ windowId });
+        if (supportsTabGroups()) {
+          const groupedIds = windowTabs.filter((t) => typeof t.groupId === "number" && t.groupId !== -1).map((t) => t.id).filter((id) => id !== void 0);
+          if (groupedIds.length > 0) {
+            try {
+              await chrome.tabs.ungroup(groupedIds);
+            } catch {
+            }
+          }
+        }
+        try {
+          await chrome.windows.remove(windowId);
+        } catch {
+        }
+        return { success: true };
+      }
+      default:
+        return assertNever(message);
+    }
+  }
+
+  // src/background/deactivation.ts
+  async function checkAndDeactivateSession(windowId) {
+    const allSessions = await getActiveSessions();
+    const entries = allSessions[windowId] ?? [];
+    if (entries.length === 0) return;
+    const tabs = await chrome.tabs.query({ windowId });
+    const openUrls = new Set(
+      tabs.filter((t) => !isPrivilegedUrl(t.url)).map((t) => t.url)
+    );
+    const surviving = [];
+    for (const entry of entries) {
+      const session = await readSession(entry.sessionId);
+      if (session !== null) {
+        const anyTabOpen = session.tabs.some((t) => openUrls.has(t.url));
+        if (anyTabOpen) surviving.push(entry);
+      }
+    }
+    if (surviving.length !== entries.length) {
+      if (surviving.length === 0) {
+        delete allSessions[windowId];
+      } else {
+        allSessions[windowId] = surviving;
+      }
+      await saveActiveSessions(allSessions);
+      await updateIndicator(windowId);
+    }
+  }
+
+  // src/background/tab-watcher.ts
+  function registerTabWatchers() {
+    chrome.tabs.onRemoved.addListener((tabId, removeInfo) => {
+      void checkAndDeactivateSession(removeInfo.windowId);
+      void updateIndicator(removeInfo.windowId);
+    });
+    if (supportsTabGroups()) {
+      chrome.tabGroups.onRemoved.addListener((group) => {
+        void (async () => {
+          const allSessions = await getActiveSessions();
+          const entries = allSessions[group.windowId] ?? [];
+          const idx = entries.findIndex((e) => e.groupId === group.id);
+          if (idx >= 0) {
+            entries[idx] = { sessionId: entries[idx].sessionId };
+            allSessions[group.windowId] = entries;
+            await saveActiveSessions(allSessions);
+          }
+        })();
+      });
+      chrome.tabGroups.onMoved.addListener((group) => {
+        void (async () => {
+          const allSessions = await getActiveSessions();
+          for (const [winIdStr, entries] of Object.entries(allSessions)) {
+            const winId = Number(winIdStr);
+            if (winId === group.windowId) continue;
+            const entryIdx = entries.findIndex((e) => e.groupId === group.id);
+            if (entryIdx < 0) continue;
+            const entry = entries[entryIdx];
+            const remaining = entries.filter((_, i) => i !== entryIdx);
+            if (remaining.length === 0) {
+              delete allSessions[winId];
+            } else {
+              allSessions[winId] = remaining;
+            }
+            const newEntries = allSessions[group.windowId] ?? [];
+            newEntries.unshift({ sessionId: entry.sessionId, groupId: group.id });
+            allSessions[group.windowId] = newEntries;
+            await saveActiveSessions(allSessions);
+            break;
+          }
+        })();
+      });
+    }
+    chrome.windows.onRemoved.addListener((windowId) => {
+      void (async () => {
+        const allSessions = await getActiveSessions();
+        if (windowId in allSessions) {
+          delete allSessions[windowId];
+          await saveActiveSessions(allSessions);
+        }
+      })();
+    });
+    chrome.windows.onFocusChanged.addListener((windowId) => {
+      if (windowId === chrome.windows.WINDOW_ID_NONE) return;
+      void updateIndicator(windowId);
+    });
+  }
+
+  // src/background/index.ts
+  registerLifecycle();
+  registerCommands();
+  registerMessaging();
+  registerTabWatchers();
+})();
+//# sourceMappingURL=background.js.map
