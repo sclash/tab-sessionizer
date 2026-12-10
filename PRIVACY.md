@@ -14,7 +14,7 @@ When you save a session, the extension reads the tabs in the current window thro
 
 During a JSON import, the extension makes a direct network request to each imported `http` or `https` URL to read that page's `<title>`, so imported tabs show their real name instead of the URL. These requests omit cookies, the page content is discarded after the title is read, and only the resulting title is stored.
 
-Saved sessions, the session index, and the schema version are stored with the browser's sync storage (`chrome.storage.sync` / `browser.storage.sync`; Chrome Sync or Firefox Sync) so sessions can follow your signed-in browser profile. Active-window state and a one-time migration backup use `chrome.storage.local`. The developer does not operate a server and does not receive this data.
+Saved sessions, the session index, and the schema version are stored with the browser's sync storage (`chrome.storage.sync` / `browser.storage.sync`; Chrome Sync or Firefox Sync) so sessions can follow your signed-in browser profile. Saved sessions contain tab URLs and titles, which is why the Firefox build declares `browsingActivity` and `websiteContent` in its data collection permissions. Active-window state and a one-time migration backup use `chrome.storage.local`. The developer does not operate a server and does not receive this data.
 
 The extension injects a small in-page overlay to display the session UI. While the UI is open, the overlay listens for the extension's keyboard shortcuts. It does not read, collect, or modify page text, form data, cookies, or network requests.
 

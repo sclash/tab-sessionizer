@@ -32,10 +32,15 @@ if (existsSync(manifestPath)) {
     Array.isArray(manifest.content_scripts) && manifest.content_scripts.length > 0,
     'manifest has no content_scripts entry',
   );
+  const consent = manifest.browser_specific_settings?.gecko?.data_collection_permissions;
+  check(
+    consent !== undefined && Array.isArray(consent.required) && consent.required.length > 0,
+    'missing browser_specific_settings.gecko.data_collection_permissions.required (AMO requires it)',
+  );
   const minVersion = manifest.browser_specific_settings?.gecko?.strict_min_version;
   check(
-    minVersion !== undefined && Number.parseFloat(minVersion) >= 139,
-    `strict_min_version must be 139 or newer (got ${String(minVersion)})`,
+    minVersion !== undefined && Number.parseFloat(minVersion) >= 140,
+    `strict_min_version must be 140 or newer for built-in data consent (got ${String(minVersion)})`,
   );
 }
 

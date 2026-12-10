@@ -77,10 +77,14 @@ For a permanent install, zip the contents of `dist-firefox/` and submit to
 [addons.mozilla.org](https://addons.mozilla.org/), or load it as an unsigned
 add-on in Firefox Developer Edition.
 
-**Firefox version:** requires Firefox 139 or newer. Firefox implements the
+**Firefox version:** requires Firefox 140 or newer. Firefox implements the
 same `tabGroups` API as Chrome, so sessions are visually grouped and the
 ACTIVE/OPEN badges behave identically. If the `tabGroups` API is unavailable,
 the extension falls back to tracking session membership by URL.
+
+**Data consent:** the Firefox build declares `browsingActivity` and
+`websiteContent` because saved tab URLs and titles are stored in Firefox Sync.
+Firefox shows this in the built-in data collection prompt at install.
 
 **Shortcuts:** `Alt+W` toggles the UI. If your window manager captures `Alt+W`
 (a common tiling-WM binding), use `Ctrl+Shift+Space` instead, click the toolbar
